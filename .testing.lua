@@ -40,6 +40,10 @@ return {
       "nvim",
       -- smoke_spec.lua runs the fzf-lua previewer's shell one-liners as fzf-lua does (not on Windows).
       "sh",
+      -- smoke_spec.lua compares the `:!` preview of an echo line with Neovim's own shell call for it, through
+      -- 'shell' (cmd.exe on Windows).
+      "echo",
+      "cmd",
     },
     network = {},
   },

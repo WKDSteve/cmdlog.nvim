@@ -58,49 +58,63 @@ local function stream(bufnr, opts)
 end
 
 ---@internal
----Split an option value into words the way Neovim splits 'shell' and
----'shellcmdflag' for `:!`: whitespace separates, a double-quoted span is one
----word without its quotes. On Windows 'shell' holds a path with spaces in
----quotes ('"C:\Program Files\Git\bin\bash.exe"') and 'shellcmdflag' is two
----words ("/s /c"); passed through as they are, vim.system finds no
----executable and cmd.exe gets one unknown switch.
----@param value string
----@return string[]
-local function option_words(value)
-  local words, i, n = {}, 1, #value
-  while i <= n do
-    local s = value:find("%S", i)
-    if not s then break end
-    local word, e = "", s
-    while e <= n and not value:sub(e, e):match("%s") do
-      if value:sub(e, e) == '"' then
-        local close = value:find('"', e + 1, true) or (n + 1)
-        word = word .. value:sub(e + 1, close - 1)
-        e = close + 1
-      else
-        word = word .. value:sub(e, e)
-        e = e + 1
+---Run `cmdline` through the user's shell exactly as `:!` does and stream its
+---output into the preview buffer.
+---
+---A String handed to `jobstart` is built from 'shell', 'shellcmdflag' and
+---'shellxquote' by Neovim itself and spawned with the line left verbatim.
+---`vim.system` with an argv does not do that on Windows: libuv quotes the line
+---like a program argument (`"` becomes `\"`), which cmd.exe /s /c does not
+---understand, so `echo "a b"` printed `\"a b\"`. Linux and macOS spawn the
+---same way either route, but one route is the one `:!` takes.
+---@param bufnr integer
+---@param cmdline string
+local function stream_shell(bufnr, cmdline)
+  --- A chunk is a list of lines; its first element continues the last line of
+  --- the chunk before (see `:help channel-lines`), so one line is carried over.
+  ---@param prefix string
+  ---@return fun(_: any, data: string[]?)
+  local function sink(prefix)
+    local carry = ""
+    return function(_, data)
+      if not data then return end
+      local lines = {}
+      for i, piece in ipairs(data) do
+        piece = piece:gsub("\r$", "")
+        if i == 1 then piece = carry .. piece end
+        if i < #data then
+          lines[#lines + 1] = prefix .. piece
+        else
+          carry = piece
+        end
+      end
+      if #data == 1 and data[1] == "" then
+        -- EOF: output that did not end in a newline is still a line
+        if carry ~= "" then lines[#lines + 1] = prefix .. carry end
+        carry = ""
+      end
+      if #lines > 0 then
+        vim.schedule(function()
+          for _, line in ipairs(lines) do
+            append(bufnr, line)
+          end
+        end)
       end
     end
-    words[#words + 1] = word
-    i = e
   end
-  return words
-end
 
----@internal
----The job.start options that run `cmdline` through the user's shell, as `:!`
----would.
----@param cmdline string
----@return table
-local function shell_job(cmdline)
-  local argv = option_words(vim.o.shell)
-  vim.list_extend(argv, option_words(vim.o.shellcmdflag))
-  argv[#argv + 1] = cmdline
-  return { command = table.remove(argv, 1), args = argv }
+  -- jobstart raises for a shell that does not exist (ERR-01: a spawn is a
+  -- system boundary), and telescope does not pcall its previewer.
+  local ok, started = pcall(vim.fn.jobstart, cmdline, {
+    on_stdout = sink(""),
+    on_stderr = sink("Error: "),
+  })
+  if not ok then
+    append(bufnr, "Error: " .. tostring(started))
+  elseif started <= 0 then
+    append(bufnr, "Error: could not start the shell for: " .. cmdline)
+  end
 end
-
-M._option_words = option_words
 
 --- Returns the Telescope buffer previewer.
 ---
@@ -159,7 +173,7 @@ function M.command_previewer()
       end
 
       if plan.kind == "terminal" then
-        stream(bufnr, shell_job(plan.arg))
+        stream_shell(bufnr, plan.arg)
         return
       end
 
@@ -168,7 +182,7 @@ function M.command_previewer()
         -- reason: `plan.arg` is a full command line (e.g. "git status
         -- --short"), not an executable name, so it has to go through the
         -- shell rather than become a single, unresolvable argv[0].
-        stream(bufnr, shell_job(plan.arg))
+        stream_shell(bufnr, plan.arg)
         return
       end
     end,

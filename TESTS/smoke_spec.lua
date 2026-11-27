@@ -3071,94 +3071,103 @@ else
       vim.inspect(run)
     )
   end
-
-  -- 'shell' and 'shellcmdflag' in the form Windows gives them: a quoted path
-  -- with a space and a flag of two words. Handed to vim.system as they are,
-  -- the quoted path is no executable (ENOENT) and cmd.exe gets one unknown
-  -- switch "/s /c"; split like `:!` splits them, they run.
   local original_shell, original_flag = vim.o.shell, vim.o.shellcmdflag
-  vim.o.shell = '"/opt/my shell/bin/cmd"'
-  vim.o.shellcmdflag = "/s /c"
+  -- Shell lines go through jobstart(<String>), the way `:!` runs them. vim.system with an argv
+  -- re-quotes the line on Windows (`"a b"` arrives as `\"a b\"`), which cmd.exe /s /c does not undo.
+  local original_jobstart = vim.fn.jobstart
+  local captured_shell, jobstart_error
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.fn.jobstart = function(cmdline, opts)
+    captured_shell = { cmdline = cmdline, opts = opts }
+    if jobstart_error then error(jobstart_error) end
+    return 7
+  end
 
   do
     render(":terminal top")
     check(
-      "define_preview: :terminal streams via 'shell' 'shellcmdflag' <arg>, split into words",
-      captured_job ~= nil
-        and captured_job.command == "/opt/my shell/bin/cmd"
-        and vim.deep_equal(captured_job.args, { "/s", "/c", "top" }),
-      vim.inspect(captured_job)
+      "define_preview: :terminal runs the line through jobstart(String), not an argv",
+      captured_shell ~= nil and captured_shell.cmdline == "top" and captured_job == nil,
+      vim.inspect(captured_shell)
     )
-  end
-
-  do
+    captured_shell = nil
     render(":!git status --short")
     check(
-      -- ERR-01: a full command line is not a resolvable executable on its
-      -- own (job.start's argv would be { "git status --short" }, one
-      -- element -- ENOENT). Same shape as the :terminal branch above: run
-      -- it through 'shell' 'shellcmdflag' <line>, exactly what a real `:!` does.
-      "define_preview: a multi-word shell command runs through 'shell', not as argv[0]",
-      captured_job ~= nil
-        and captured_job.command == "/opt/my shell/bin/cmd"
-        and vim.deep_equal(captured_job.args, { "/s", "/c", "git status --short" }),
-      vim.inspect(captured_job)
+      "define_preview: a multi-word shell command is handed to jobstart whole",
+      captured_shell ~= nil and captured_shell.cmdline == "git status --short",
+      vim.inspect(captured_shell)
     )
   end
 
-  vim.o.shell, vim.o.shellcmdflag = original_shell, original_flag
-  check(
-    "option_words: words, a quoted span without its quotes, no empty words",
-    vim.deep_equal(tp._option_words('  -a  "b c"d  -e '), { "-a", "b cd", "-e" })
-      and vim.deep_equal(tp._option_words(""), {}),
-    vim.inspect(tp._option_words('  -a  "b c"d  -e '))
-  )
-
   do
-    -- ERR-01: job.start -> vim.system raises synchronously for a
-    -- non-resolvable executable; stream() must not let that escape
-    -- define_preview uncaught.
-    ---@diagnostic disable-next-line: duplicate-set-field
-    job.start = function()
-      error("ENOENT: no such file or directory")
-    end
+    -- ERR-01: jobstart raises for a shell that cannot be started; the
+    -- preview must show that, not let it escape define_preview uncaught.
+    jobstart_error = "no such shell"
     local buf = render(":!git status")
     local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     check(
-      "define_preview: a job.start error is caught and shown, not raised",
-      table.concat(lines, "\n"):find("ENOENT", 1, true) ~= nil,
+      "define_preview: a jobstart error is caught and shown, not raised",
+      table.concat(lines, "\n"):find("no such shell", 1, true) ~= nil,
       vim.inspect(lines)
     )
     vim.api.nvim_buf_delete(buf, { force = true })
-    ---@diagnostic disable-next-line: duplicate-set-field
-    job.start = function(opts)
-      captured_job = opts
-      return {}
-    end
+    jobstart_error = nil
   end
 
   do
     local buf = render(":!git status")
-    check("job wiring: on_stdout is provided", type(captured_job.on_stdout) == "function")
-    captured_job.on_stdout(nil, "hello stdout")
-    captured_job.on_stderr(nil, "hello stderr")
-    -- stream() appends through vim.schedule; wait for both lines to land
-    -- rather than for a stopwatch.
+    check(
+      "job wiring: stdout and stderr handlers are provided",
+      type(captured_shell.opts.on_stdout) == "function"
+        and type(captured_shell.opts.on_stderr) == "function"
+    )
+    -- a line split over two chunks, a Windows line end, a last line without one
+    captured_shell.opts.on_stdout(7, { "hel" })
+    captured_shell.opts.on_stdout(7, { "lo stdout\r", "tail" })
+    captured_shell.opts.on_stdout(7, { "" })
+    captured_shell.opts.on_stderr(7, { "hello stderr", "" })
+    -- the lines are appended through vim.schedule; wait for them, not a stopwatch
     local function preview_lines()
       return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     end
     vim.wait(500, function()
       local l = preview_lines()
-      return vim.tbl_contains(l, "hello stdout") and vim.tbl_contains(l, "Error: hello stderr")
+      return vim.tbl_contains(l, "tail") and vim.tbl_contains(l, "Error: hello stderr")
     end, 5)
     local lines = preview_lines()
     check(
-      "job wiring: stdout/stderr lines are appended to the preview buffer",
-      vim.tbl_contains(lines, "hello stdout") and vim.tbl_contains(lines, "Error: hello stderr"),
+      "job wiring: chunks are joined into lines and appended to the preview buffer",
+      vim.deep_equal(lines, { "", "hello stdout", "tail", "Error: hello stderr" }),
       vim.inspect(lines)
     )
     vim.api.nvim_buf_delete(buf, { force = true })
   end
+
+  vim.fn.jobstart = original_jobstart
+
+  -- The real thing: what the preview shows for a line is what Neovim's own shell call prints for it,
+  -- quotes included (cmd.exe on Windows keeps them, sh strips them).
+  local original_xquote = vim.o.shellxquote
+  local is_win = vim.fn.has("win32") == 1
+  vim.o.shell = is_win and "cmd.exe" or "sh"
+  vim.o.shellcmdflag = is_win and "/s /c" or "-c"
+  vim.o.shellxquote = is_win and '"' or ""
+  for _, line in ipairs({ 'echo "a b"', 'echo "a" "b c"', "echo plain" }) do
+    local want = vim.split(vim.trim((vim.fn.system(line):gsub("\r", ""))), "\n")
+    local buf = render(":!" .. line)
+    vim.wait(5000, function()
+      return #vim.api.nvim_buf_get_lines(buf, 0, -1, false) > #want
+    end, 10)
+    local got = vim.list_slice(vim.api.nvim_buf_get_lines(buf, 0, -1, false), 2)
+    check(
+      "define_preview: `:!" .. line .. "` shows what Neovim's own shell call prints",
+      vim.deep_equal(got, want),
+      vim.inspect({ got = got, want = want })
+    )
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end
+  vim.o.shell, vim.o.shellcmdflag, vim.o.shellxquote =
+    original_shell, original_flag, original_xquote
 
   do
     local buf = vim.api.nvim_create_buf(false, true)
