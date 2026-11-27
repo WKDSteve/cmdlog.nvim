@@ -712,10 +712,24 @@ do
   vim.fn.writefile({ "alpha", "", "beta" }, unknown)
   config.options.shell_history_path = unknown
   vim.fn.setenv("SHELL", "/bin/whatsh")
+  -- An unknown SHELL makes the format come from probing the default history
+  -- files, so a real ~/.zsh_history (WSL, a dev box) would parse this file as
+  -- zsh. Probe an empty home instead: the case is about the fallback, not the host.
+  local saved_env = {}
+  local empty_home = vim.fn.tempname() .. "-cmdlog-home"
+  vim.fn.mkdir(empty_home, "p")
+  for _, name in ipairs({ "HOME", "USERPROFILE", "APPDATA", "XDG_DATA_HOME" }) do
+    saved_env[name] = vim.env[name]
+    vim.fn.setenv(name, empty_home)
+  end
   check(
     "shell format unknown: one command per line",
     vim.deep_equal(shell.get_shell_history(), { "alpha", "beta" })
   )
+  for name, value in pairs(saved_env) do
+    vim.fn.setenv(name, value or vim.NIL)
+  end
+  vim.fn.delete(empty_home, "rf")
   vim.fn.delete(unknown)
 
   -- One table, not two parallel if/elseif chains.
