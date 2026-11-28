@@ -732,6 +732,77 @@ do
   vim.fn.delete(empty_home, "rf")
   vim.fn.delete(unknown)
 
+  -- A configured shell_history_path with an unknown SHELL goes by its file
+  -- name (.zsh_history, .bash_history, fish_history), else one command per
+  -- line -- never by the format of whatever default history the home holds.
+  -- Each case puts another shell's default history in the home, so probing
+  -- would pick the wrong format.
+  local by_name = {
+    {
+      file = ".zsh_history",
+      home = ".bash_history",
+      raw = { ": 1609459200:0;git status", ": 1609459201:0;ls -la" },
+      want = { "git status", "ls -la" },
+    },
+    {
+      file = ".bash_history",
+      home = ".zsh_history",
+      raw = { "#1609459200", "git status", "ls -la" },
+      want = { "git status", "ls -la" },
+    },
+    {
+      file = "fish_history",
+      home = ".bash_history",
+      raw = { "- cmd: git status", "  when: 1609459200", "- cmd: ls -la" },
+      want = { "git status", "ls -la" },
+    },
+    {
+      file = "my-history.txt",
+      home = ".bash_history",
+      raw = { "#1609459200", "git status", "ls -la" },
+      want = { "#1609459200", "git status", "ls -la" },
+    },
+  }
+  for _, case in ipairs(by_name) do
+    local home = vim.fn.tempname() .. "-cmdlog-home"
+    local dir = vim.fn.tempname() .. "-cmdlog-own"
+    vim.fn.mkdir(home, "p")
+    vim.fn.mkdir(dir, "p")
+    vim.fn.writefile({ ": 1609459200:0;from the home" }, home .. "/" .. case.home)
+    local env = {}
+    for _, name in ipairs({ "HOME", "USERPROFILE", "APPDATA", "XDG_DATA_HOME" }) do
+      env[name] = vim.env[name]
+      vim.fn.setenv(name, home)
+    end
+    vim.fn.setenv("SHELL", "/usr/local/bin/whatsh")
+    vim.fn.writefile(case.raw, dir .. "/" .. case.file)
+    config.options.shell_history_path = dir .. "/" .. case.file
+
+    local got = shell.get_shell_history()
+    check(
+      "shell_history_path " .. case.file .. ", unknown SHELL: parsed by the file name",
+      vim.deep_equal(got, case.want),
+      vim.inspect(got)
+    )
+    -- delete_entry rewrites the file in the same format it was read in
+    local done
+    shell.delete_entry(case.want[#case.want], { skip_confirm = true }, function(ok)
+      done = ok
+    end)
+    local left = vim.fn.readfile(dir .. "/" .. case.file)
+    check(
+      "shell_history_path " .. case.file .. ", unknown SHELL: delete_entry removes its line",
+      done == true and #left == #case.raw - 1,
+      vim.inspect(left)
+    )
+
+    for name, value in pairs(env) do
+      vim.fn.setenv(name, value or vim.NIL)
+    end
+    vim.fn.delete(home, "rf")
+    vim.fn.delete(dir, "rf")
+  end
+
   -- One table, not two parallel if/elseif chains.
   local src = table.concat(vim.fn.readfile(root .. "/lua/cmdlog/core/shell.lua"), "\n")
   check(

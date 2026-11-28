@@ -36,9 +36,10 @@ history, with per-shell path detection:
 
 `opts.shell_history_path` overrides auto-detection with a custom path. It also
 stands in for auto-detection when that finds nothing — common on Windows,
-where `$SHELL` is unset and none of the probed defaults may exist. The
-configured file is read regardless, as one command per line, or through
-`shell_history.parse` with its `shell` argument set to `""`.
+where `$SHELL` is unset and none of the probed defaults may exist. Without a
+known `$SHELL` the configured file's format follows its name (`.zsh_history`,
+`.bash_history`, `fish_history`), any other name is read as one command per
+line; `shell_history.parse` gets that shell as its `shell` argument, or `""`.
 
 - **Module:** `cmdlog/core/shell.lua`
 - **Config:** `opts.shell_history_path` (default `"default"`, i.e. auto-detect),

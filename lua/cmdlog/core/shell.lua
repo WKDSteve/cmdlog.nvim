@@ -86,6 +86,24 @@ local function file_exists(path)
   return stat ~= nil and stat.type == "file"
 end
 
+--- The supported shell `SHELL` names (its basename, e.g. /bin/zsh -> zsh), or nil when it is unset or unknown.
+---@internal
+---@return string|nil
+local function shell_from_env()
+  local shell_env = vim.env.SHELL or ""
+  if shell_env == "" then return nil end
+  local basename = (shell_env:match("([^/\\]+)$") or shell_env):lower()
+  return supported_shells[basename]
+end
+
+--- The history format a file name stands for, by the default names of the shells; nil for any other name.
+---@type table<string, string>
+local format_by_file_name = {
+  [".zsh_history"] = "zsh",
+  [".bash_history"] = "bash",
+  ["fish_history"] = "fish",
+}
+
 --- Returns the detected shell name (one of supported_shells keys) or empty string if none.
 --- Detection order:
 ---  1. If vim.env.SHELL present -> use its basename if supported.
@@ -94,13 +112,8 @@ end
 ---@return string
 function M.get_shell_name()
   -- 1) Prefer SHELL environment variable (POSIX)
-  local shell_env = vim.env.SHELL or ""
-  if shell_env ~= "" then
-    -- Get basename (e.g., /bin/zsh -> zsh)
-    local basename = shell_env:match("([^/\\]+)$") or shell_env
-    basename = basename:lower()
-    if supported_shells[basename] then return supported_shells[basename] end
-  end
+  local from_env = shell_from_env()
+  if from_env then return from_env end
 
   -- 2) If SHELL missing or not supported, try to detect by probing history file locations.
   --    This helps on Windows where SHELL is commonly unset.
@@ -154,20 +167,29 @@ function M.get_shell_name()
   return ""
 end
 
+--- The configured `shell_history_path`, expanded, when it is set and the file exists; nil otherwise.
+---@internal
+---@return string|nil
+local function configured_history_path()
+  local cfg = require("cmdlog.config")
+  local override = cfg and cfg.options and cfg.options.shell_history_path or "default"
+  if type(override) == "string" and override ~= "default" and override ~= "" then
+    local expanded = expand_path_template(override)
+    if file_exists(expanded) then return expanded end
+  end
+  return nil
+end
+
 --- Returns the full path to the detected shell's history file, or "" on failure.
 --- If config.options.shell_history_path is set and not "default", that value is respected
 --- (expanded). Otherwise the default templates are used and expanded.
 ---@return string
 function M.get_shell_history_path()
-  -- Allow override from plugin config (if present)
-  local cfg = require("cmdlog.config")
-  local override = cfg and cfg.options and cfg.options.shell_history_path or "default"
-  if override and type(override) == "string" and override ~= "default" and override ~= "" then
-    local expanded = expand_path_template(override)
-    if file_exists(expanded) then return expanded end
-    -- Configured path missing -- fall through to detection below. The
-    -- caller decides whether/how to report this (see cmdlog.health).
-  end
+  -- Allow override from plugin config (if present). A configured path that is
+  -- missing falls through to detection below; the caller decides whether/how
+  -- to report this (see cmdlog.health).
+  local configured = configured_history_path()
+  if configured then return configured end
 
   local shell = M.get_shell_name()
   if shell == "" then return "" end
@@ -190,6 +212,27 @@ function M.get_shell_history_path()
   if not file_exists(expanded) then return "" end
 
   return expanded
+end
+
+--- The shell whose format `path` (from `get_shell_history_path()`) is read and
+--- rewritten in; `""` means one command per line (PLAIN).
+---
+--- A supported `SHELL` decides. Without one, a configured `shell_history_path`
+--- goes by its file name (`.zsh_history`, `.bash_history`, `fish_history`) and
+--- is otherwise PLAIN: probing the default histories would pick the format of
+--- whichever shell happens to have one in the home (zsh before bash), not that
+--- of the file the user pointed at. Only a detected default path takes the
+--- format of the shell it was detected for.
+---@internal
+---@param path string
+---@return string
+local function format_shell(path)
+  local from_env = shell_from_env()
+  if from_env then return from_env end
+  if path ~= "" and path == configured_history_path() then
+    return format_by_file_name[vim.fs.basename(path)] or ""
+  end
+  return M.get_shell_name()
 end
 
 --- The user's `shell_history.parse` override: the escape hatch for a history
@@ -335,7 +378,7 @@ function M.get_shell_history()
   -- shell not listed here at all" -- and the generic one-command-per-line
   -- fallback below handle "" fine; this guard was what kept that fallback
   -- from ever being reachable.
-  local shell = M.get_shell_name()
+  local shell = format_shell(path)
 
   local parse = custom_parser()
   if parse then
@@ -414,7 +457,8 @@ function M.delete_entry(cmd, opts, on_done)
     return
   end
 
-  local shell = M.get_shell_name()
+  -- the same format `get_shell_history` parsed the file in
+  local shell = format_shell(path)
 
   --- Reads the file's CURRENT content and splits it into what would be kept
   --- vs. removed for `cmd`. Called once up front (for the confirmation

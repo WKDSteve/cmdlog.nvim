@@ -302,8 +302,11 @@ warning, instead of breaking the picker.
 Auto-detection failing is not a dead end. When no known shell is found — the
 usual case on Windows, where `$SHELL` is unset and the probed default
 locations may hold nothing — a `shell_history_path` you set by hand is still
-read. `parse` then runs with its `shell` argument set to `""`; without a
-`parse`, the file is read as one command per line.
+read. Without a known `$SHELL`, its format follows the file name:
+`.zsh_history` as zsh, `.bash_history` as bash, `fish_history` as fish, any
+other name one command per line (`parse` then gets that shell, or `""`). It
+never takes the format of some other shell whose default history happens to
+exist in your home.
 
 ### Optional entry-point keymaps
 
