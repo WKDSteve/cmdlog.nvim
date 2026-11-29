@@ -21,8 +21,10 @@ return {
   env_allow = { "LIB_NVIM_PATH", "REPOS_DIR" },
   -- Guards (docs/GUARDS.md). Strict, so that a new finding turns the run red.
   -- sheets_spec.lua runs every test sheet in a child editor of its own: far more than the default 10 s and 60 s
-  -- on a machine under load.
-  timeouts = { case_ms = 30000, file_ms = 300000 },
+  -- on a machine under load. Under 24 busy loops against this run's low CPU priority a `:checkhealth cmdlog` sheet
+  -- took 26 s (1 s idle) and the file 253 s; once testing.nvim has a limit per spec file
+  -- (task testing.nvim/zeitlimit-pro-spec-datei-oder-blatt) these belong to sheets_spec.lua alone.
+  timeouts = { case_ms = 90000, file_ms = 600000 },
   guards = {
     fs = "error",
     state = "error",

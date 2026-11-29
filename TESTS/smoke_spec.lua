@@ -3327,6 +3327,59 @@ else
   end
 
   do
+    -- Telescope maps `<C-r><C-w>`, `<C-r><C-a>`, ... in insert mode after attach_mappings: the default refresh `<C-r>`
+    -- was a prefix of them and ran only after 'timeoutlen' (the 1 s the test sheet cmdlog.combined waited at its <C-r>
+    -- step). cmdlog binds its keys `nowait` and claims the longer Telescope keys (`false`), so Telescope skips them.
+    local bound, waiting, claimed = {}, {}, {}
+    local function record(mode, lhs, fn, map_opts)
+      if fn == false then
+        claimed[#claimed + 1] = mode .. lhs
+        return
+      end
+      bound[#bound + 1] = mode .. lhs
+      if not (map_opts and map_opts.nowait == true) then waiting[#waiting + 1] = mode .. lhs end
+    end
+    require("cmdlog.ui.cycle").attach(1, record, "favorites")
+    mappings_factory(function() end, function() end, { tag = true, reorder = true, lazygit = true })(
+      1,
+      record
+    )
+    check(
+      "mappings: refresh and cycle_source are among the keys bound",
+      vim.tbl_contains(bound, "i<C-r>") and vim.tbl_contains(bound, "i<C-s>")
+    )
+    check(
+      "mappings: every cmdlog picker key is bound nowait",
+      #waiting == 0,
+      table.concat(waiting, ", ")
+    )
+    local defaults = require("telescope.mappings").default_mappings.i
+    check(
+      "mappings: Telescope's <C-r><C-w> is a default, so <C-r> has something to wait for",
+      defaults["<C-r><C-w>"] ~= nil
+    )
+    check(
+      "mappings: the Telescope keys that start with <C-r> are claimed, none waits for 'timeoutlen'",
+      vim.tbl_contains(claimed, "i<C-r><C-w>")
+        and vim.tbl_contains(claimed, "i<C-r><C-a>")
+        and vim.tbl_contains(claimed, "i<C-r><C-f>")
+        and vim.tbl_contains(claimed, "i<C-r><C-l>"),
+      table.concat(claimed, ", ")
+    )
+    check(
+      "mappings: Telescope's own <C-x> (as long as cmdlog's delete, not longer) is not claimed",
+      defaults["<C-x>"] ~= nil and not vim.tbl_contains(claimed, "i<C-x>")
+    )
+    check(
+      "mappings: only the Telescope keys that start with a cmdlog key are claimed",
+      #vim.tbl_filter(function(k)
+        return k:sub(1, 7) ~= "i<C-r><"
+      end, claimed) == 0,
+      table.concat(claimed, ", ")
+    )
+  end
+
+  do
     local bound = collect_maps(mappings_factory(function() end, nil))
     check("mappings: <CR> (select) is bound", type(bound["i<CR>"]) == "function")
 

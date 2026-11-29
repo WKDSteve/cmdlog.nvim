@@ -61,7 +61,7 @@ tag, no delete, in any picker.
 | ------- | ------------------ | -------------------------------------------------- |
 | `<CR>`    | `mappings.select`          | Insert the selected command into the cmdline (no execution) |
 | `<Tab>`   | `mappings.toggle_favorite` | Toggle favorite status for the selected command   |
-| `<C-r>`   | `mappings.refresh`         | Refresh the current picker                        |
+| `<C-r>`   | `mappings.refresh`         | Refresh the current picker, at once: Telescope's `<C-r><C-w>`, `<C-r><C-a>`, `<C-r><C-f>` and `<C-r><C-l>` are not bound in cmdlog pickers (any longer Telescope key that starts with a cmdlog key is left out), so `<C-r>` does not wait `'timeoutlen'` |
 | `<C-x>`   | `mappings.delete`          | Delete the selected entry — or every marked one — from its underlying history (Neovim `:` history or the shell history file) |
 | `<C-Space>` | `mappings.toggle_selection` | Mark/unmark an entry for a batch delete, then move down |
 | `<C-t>`   | `mappings.tag`             | Tag the selected favorite (favorites picker only) |

@@ -39,13 +39,14 @@ local M = {}
 --- current picker and reopening the next one in rotation with the current
 --- prompt text carried over. No-op if the mapping is disabled/unset.
 ---@param prompt_bufnr number
----@param map fun(mode: string, lhs: string, fn: function)
+---@param map fun(mode: string, lhs: string, fn: function, opts?: table)
 ---@param current_name string One of `order`'s `name` values
 ---@return nil
 function M.attach(prompt_bufnr, map, current_name)
   local mappings = require("cmdlog.config").options.mappings
   if not mappings.enabled or not mappings.cycle_source then return end
 
+  -- `nowait`, as every cmdlog key; the longer Telescope keys that start with it are claimed by cmdlog.ui.mappings
   map("i", mappings.cycle_source, function()
     local action_state = require("telescope.actions.state")
     local actions = require("telescope.actions")
@@ -64,7 +65,7 @@ function M.attach(prompt_bufnr, map, current_name)
     vim.schedule(function()
       next_source.show(text)
     end)
-  end)
+  end, { nowait = true })
 end
 
 return M

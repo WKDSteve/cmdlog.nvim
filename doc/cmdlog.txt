@@ -221,7 +221,11 @@ no favorite toggle, no tag, no delete.
 
 <Tab>       Toggle favorite status for the selected command.
 
-<C-r>       Refresh the picker contents.
+<C-r>       Refresh the picker contents. Every cmdlog key acts at once:
+            Telescope's longer keys that start with one of them
+            (<C-r><C-w>, <C-r><C-a>, <C-r><C-f>, <C-r><C-l>) are not
+            bound in cmdlog pickers, so <C-r> does not wait
+            'timeoutlen' for them.
 
 <C-x>       Delete the selected entry -- or every marked one -- from its
             underlying history: Neovim's ':' history via histdel(), or

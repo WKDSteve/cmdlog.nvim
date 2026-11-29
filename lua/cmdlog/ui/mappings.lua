@@ -3,6 +3,33 @@
 
 local notify = require("lib.nvim.notify.safe").create_safe("[cmdlog.nvim.mappings]")
 
+---Telescope binds its default keys (and the `mappings` of the user's Telescope setup) after an attach_mappings, as
+---buffer-local mappings like ours. One of them that starts with a cmdlog key (`<C-r><C-w>` for the refresh `<C-r>`)
+---made that key wait 'timeoutlen' (1 s by default), and `nowait` does not help against a buffer-local mapping
+---defined later. Claiming such a key with `false` keeps Telescope from binding it in a cmdlog picker.
+---@param telescope_map function The `map` Telescope hands to attach_mappings
+---@param bound string[] The insert-mode keys cmdlog bound in this picker
+local function claim_longer(telescope_map, bound)
+  local ok_m, tmappings = pcall(require, "telescope.mappings")
+  local ok_c, tconfig = pcall(require, "telescope.config")
+  local sources = {
+    ok_m and type(tmappings.default_mappings) == "table" and tmappings.default_mappings.i or {},
+    ok_c and type(tconfig.values.mappings) == "table" and tconfig.values.mappings.i or {},
+  }
+  local function raw(key)
+    return vim.api.nvim_replace_termcodes(key, true, true, true)
+  end
+  for _, lhs in ipairs(bound) do
+    local short = raw(lhs)
+    for _, keys in ipairs(sources) do
+      for key in pairs(keys) do
+        local long = raw(key)
+        if #long > #short and long:sub(1, #short) == short then telescope_map("i", key, false) end
+      end
+    end
+  end
+end
+
 --- Creates a Telescope attach_mappings function.
 --- Every key is read from `config.options.mappings`, so users can remap or
 --- disable (set to `false`) any of them; `mappings.enabled = false` turns the
@@ -21,7 +48,17 @@ local notify = require("lib.nvim.notify.safe").create_safe("[cmdlog.nvim.mapping
 ---        to attach to.
 --- @return function
 return function(refresh_fn, delete_fn, opts)
-  return function(prompt_bufnr, map)
+  return function(prompt_bufnr, telescope_map)
+    local bound = {}
+    ---Every cmdlog key acts at once: `nowait` against a longer global mapping, `claim_longer` (at the end) against
+    ---the longer ones Telescope binds after this function.
+    ---@param mode string
+    ---@param lhs string
+    ---@param fn function
+    local function map(mode, lhs, fn)
+      telescope_map(mode, lhs, fn, { nowait = true })
+      bound[#bound + 1] = lhs
+    end
     local actions = require("telescope.actions")
     local state = require("telescope.actions.state")
     local favorites = require("cmdlog.core.favorites")
@@ -230,6 +267,9 @@ return function(refresh_fn, delete_fn, opts)
       end)
     end
 
+    -- bound by cmdlog.ui.cycle in the same attach_mappings
+    if mappings.cycle_source then bound[#bound + 1] = mappings.cycle_source end
+    claim_longer(telescope_map, bound)
     return true
   end
 end

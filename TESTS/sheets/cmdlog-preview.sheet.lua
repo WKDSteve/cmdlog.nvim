@@ -71,7 +71,21 @@ for l = 1, #list do
   end
 end
 
-return {
+-- Under load (a busy machine, a suite with a low CPU priority) the child answers slowly: a `wait`, `lua` or `settle`
+-- step gets at least LOAD_MS instead of testing.sheet's 2 s, 10 s and the few hundred ms of a settle (a step that is
+-- met still returns at once). Measured under 24 busy loops: `_G.ready()` took up to 3.3 s, a `settle = 200` did not
+-- fit two probes.
+local LOAD_MS = 15000
+local function patient(sheet)
+  for i = 1, #sheet.steps do
+    local step = sheet.steps[i]
+    if (step.wait or step.lua) and (step.timeout or 0) < LOAD_MS then step.timeout = LOAD_MS end
+    if step.settle and step.settle < LOAD_MS then step.settle = LOAD_MS end
+  end
+  return sheet
+end
+
+return patient({
   id = "cmdlog.preview",
   feature = "cmdlog.preview",
   title = "cmdlog.nvim: previews show files and run nothing (preview_execute off, the default)",
@@ -85,4 +99,4 @@ return {
     "The preview pane reads well: a file, and the note under a command that was not run",
     "picker = 'fzf' (scratch config, 'fzf-lua' accepted as an alias): on Windows previews are not available rather than broken; <CR> inserts into the cmdline and does not execute. fzf-lua is no dependency of the suite",
   },
-}
+})
