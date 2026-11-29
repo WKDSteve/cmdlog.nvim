@@ -19,7 +19,9 @@ return {
       vim.fn.mkdir(_G.p("repo/sub"), "p")]],
       note = "a repository with a subdirectory; gitsuite.nvim is not on the runtimepath",
     },
-    { keys = ":checkhealth cmdlog<CR>" },
+    -- checkhealth computes before it returns (several seconds, past the 10 s RPC limit under load): a step with a
+    -- timeout of its own, not keys
+    { lua = [[vim.cmd("checkhealth cmdlog")]], timeout = 60000 },
     {
       wait = [[_G.buftext():find("gitsuite.nvim not installed: the project picker's lazygit mapping is unavailable", 1, true)]],
       note = "health says the mapping is unavailable",

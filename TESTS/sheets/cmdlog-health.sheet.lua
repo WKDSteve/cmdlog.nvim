@@ -14,7 +14,9 @@ return {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
       _G.boot({}, { "git status" })]],
     },
-    { keys = ":checkhealth cmdlog<CR>" },
+    -- checkhealth computes before it returns (several seconds, past the 10 s RPC limit under load): a step with a
+    -- timeout of its own, not keys
+    { lua = [[vim.cmd("checkhealth cmdlog")]], timeout = 60000 },
     { wait = [[_G.buftext():find("Neovim version >= 0.9", 1, true)]], note = "the Neovim version" },
     { expect = [[_G.buftext():find("lib.nvim found", 1, true)]], note = "lib.nvim" },
     {

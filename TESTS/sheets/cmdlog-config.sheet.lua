@@ -29,7 +29,9 @@ local steps = {
     expect = [[require("cmdlog.config").options.picker == "telescope"]],
     note = "the default stays",
   },
-  { keys = ":checkhealth cmdlog<CR>" },
+  -- checkhealth computes before it returns (several seconds, past the 10 s RPC limit under load): a step with a
+  -- timeout of its own, not keys
+  { lua = [[vim.cmd("checkhealth cmdlog")]], timeout = 60000 },
   {
     wait = [[_G.buftext():find("pikcer", 1, true) ~= nil]],
     note = "checkhealth warns about the same key",
