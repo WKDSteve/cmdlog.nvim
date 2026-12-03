@@ -24,9 +24,9 @@
 
 > Part of the [wkd](https://wkdsteve.github.io/wkd/) family — see this plugin's [page](https://wkdsteve.github.io/wkd/p/cmdlog/) on the site.
 
-Interactively view, search and reuse your Neovim command-line (`:`) history and
-your shell history, through Telescope or fzf-lua. Commands are inserted into
-the command-line, never executed for you — this is recall, not automation.
+View, search and reuse the Neovim command-line (`:`) history and the shell
+history through Telescope or fzf-lua. A chosen command is put on the command
+line, not run.
 
 ![Cmdlog Picker UI](./docs/assets/Cmdlog-Picker-UI.png)
 
