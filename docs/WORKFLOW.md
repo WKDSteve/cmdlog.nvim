@@ -1,11 +1,9 @@
 # Workflow — getting real use out of cmdlog.nvim day to day
 
 Every feature here is documented on its own elsewhere
-(`docs/commands.md`, `docs/configuration.md`, `docs/FEATURES/`). This is the
-different question: once you have ten `:Cmdlog` subcommands, favorites,
-tags, project scoping and stats all sitting there, *how do they actually
-combine* into something you reach for daily, rather than a picker you
-open once after install and forget.
+(`docs/commands.md`, `docs/configuration.md`, `docs/FEATURES/`). This page
+shows how the `:Cmdlog` subcommands, favorites, tags, project scoping and
+stats are used together in daily work.
 
 ## Start from bare `:Cmdlog`, not from picking a subcommand first
 

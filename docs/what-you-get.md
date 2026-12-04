@@ -1,10 +1,8 @@
 # What you get with the defaults
 
-Your `:` history and your shell history are two separate, half-usable stores:
-one is capped and dies with the session, the other lives in a file your editor
-cannot see. cmdlog reads both, puts them in one picker, and then adds the parts
-neither has — favorites that persist, per-project scoping, usage counts, and a
-warning before you re-run something that ended badly last time.
+cmdlog reads the Neovim `:` history and the shell history and shows both in one
+picker. It adds favorites that persist, per-project scoping, usage counts, and
+a warning before re-running a command that failed last time.
 
 ![Cmdlog Picker Demo](./assets/Cmdlog-Picker-Demo.gif)
 
