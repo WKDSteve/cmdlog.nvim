@@ -1,7 +1,7 @@
 -- Live check: `<C-g>` in the project picker with and without gitsuite.nvim, and in the other pickers (task
 -- cmdlog.nvim/testblatt-bindings-checkliste; section 10 of ALL/manual-test-checklists/cmdlog.md). gitsuite.nvim is
 -- no dependency of the suite: its absence is real, its presence a recording stand-in for
--- `gitsuite.features.ui` (the float and the lazygit binary stay for a person).
+-- `gitsuite.features.ui`. The real float and lazygit binary: cmdlog-lazygit-live, beside a gitsuite.nvim checkout.
 -- Under load (a busy machine, a suite with a low CPU priority) the child answers slowly: a `wait`, `lua` or `settle`
 -- step gets at least LOAD_MS instead of testing.sheet's 2 s, 10 s and the few hundred ms of a settle (a step that is
 -- met still returns at once). Measured under 24 busy loops: `_G.ready()` took up to 3.3 s, a `settle = 200` did not
@@ -96,8 +96,5 @@ return patient({
     { expect = "#_G.opened == 1", note = ":Cmdlog favorites has no <C-g>" },
     { lua = [[require("telescope.actions").close(vim.api.nvim_get_current_buf())]] },
     { wait = "not _G.P()" },
-  },
-  manual = {
-    "With gitsuite.nvim installed: :Cmdlog project, <C-g>: the lazygit float really opens for the repo root; close it, Neovim is back in a sane state",
   },
 })

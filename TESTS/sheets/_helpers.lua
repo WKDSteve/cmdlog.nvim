@@ -241,3 +241,30 @@ function _G.preview()
   local buf = vim.api.nvim_win_get_buf(win)
   return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
 end
+
+---Put sibling plugins on the runtimepath: $<NAME>_DIR, .deps/<name>, ../<name>, the lazy directory of stdpath("data").
+---False as soon as one is missing (a sheet's `requires` reports that as a skip).
+---@param ... string  Directory names (`gitsuite.nvim`).
+---@return boolean
+function _G.add_deps(...)
+  local data = vim.env.LOCALAPPDATA and (vim.env.LOCALAPPDATA .. "/nvim-data")
+    or "~/.local/share/nvim"
+  for _, name in ipairs({ ... }) do
+    local env = vim.env[(name:upper():gsub("[^%w]", "_")) .. "_DIR"]
+    local hit
+    for _, dir in ipairs({
+      env or "",
+      ".deps/" .. name,
+      "../" .. name,
+      vim.fn.expand(data) .. "/lazy/" .. name,
+    }) do
+      if dir ~= "" and vim.fn.isdirectory(dir .. "/lua") == 1 then
+        hit = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p"))
+        break
+      end
+    end
+    if not hit then return false end
+    vim.opt.rtp:append(hit)
+  end
+  return true
+end

@@ -1,6 +1,6 @@
 -- Live check: `:checkhealth cmdlog` with the defaults (task cmdlog.nvim/testblatt-bindings-checkliste; the setup
--- section of ALL/manual-test-checklists/cmdlog.md). Which real history file a Windows machine reports stays for a
--- person: here the file is the sandbox's, named through `shell_history_path`.
+-- section of ALL/manual-test-checklists/cmdlog.md). Here the file is the sandbox's, named through
+-- `shell_history_path`; the probe below %APPDATA% with SHELL unset is cmdlog-health-windows.
 -- Under load (a busy machine, a suite with a low CPU priority) the child answers slowly: a `wait`, `lua` or `settle`
 -- step gets at least LOAD_MS instead of testing.sheet's 2 s, 10 s and the few hundred ms of a settle (a step that is
 -- met still returns at once). Measured under 24 busy loops: `_G.ready()` took up to 3.3 s, a `settle = 200` did not
@@ -48,8 +48,5 @@ return patient({
       note = "its history file",
     },
     { expect = [[_G.buftext():find("gitsuite.nvim", 1, true)]], note = "and gitsuite.nvim" },
-  },
-  manual = {
-    "On a Windows machine with SHELL unset: :checkhealth cmdlog reports the real PSReadLine file below %APPDATA%, not a POSIX shell",
   },
 })

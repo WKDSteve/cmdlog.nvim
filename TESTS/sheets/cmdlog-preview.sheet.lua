@@ -1,6 +1,6 @@
 -- Live check: with the defaults a preview reads and runs nothing (task
 -- cmdlog.nvim/testblatt-bindings-checkliste; section 7 of ALL/manual-test-checklists/cmdlog.md). The window is
--- wide enough for Telescope to show its preview pane.
+-- wide enough for Telescope to show its preview pane. picker = "fzf" with the real fzf: cmdlog-fzf.
 local NOT_RUN = "Preview would run this command. Execution previews are off."
 
 local function at(value, shows, note)
@@ -34,6 +34,7 @@ local list = {
       expect = [[_G.preview():find("!echo previewed > marker.txt", 1, true) == 1]],
       note = "under the command",
     },
+    { screen = "preview-note" },
   },
   at("lua vim.g.previewed = 1", NOT_RUN, ":lua shows the note"),
   {
@@ -45,6 +46,7 @@ local list = {
   at("help api", NOT_RUN, ":help shows the note, no help page"),
   { { expect = [[_G.preview():find("help api", 1, true) == 1]], note = "under the command" } },
   at("edit sample.txt", "first line of the sample", ":edit shows the file"),
+  { { screen = "preview-file" } },
   at("e sample.txt", "first line of the sample", ":e shows the file"),
   at("sp sample.txt", "first line of the sample", ":sp shows the file"),
   at("vs sample.txt", "first line of the sample", ":vs shows the file"),
@@ -95,8 +97,7 @@ return patient({
     { lua = [[pcall(require, "telescope")]], reason = "telescope.nvim is not on the runtimepath" },
   },
   steps = steps,
-  manual = {
-    "The preview pane reads well: a file, and the note under a command that was not run",
-    "picker = 'fzf' (scratch config, 'fzf-lua' accepted as an alias): on Windows previews are not available rather than broken; <CR> inserts into the cmdline and does not execute. fzf-lua is no dependency of the suite",
+  judge = {
+    "The preview pane reads well: the file in preview-file, and the note under a command that was not run in preview-note",
   },
 })
