@@ -20,6 +20,9 @@
 #   2. <repo>/.deps/<name>          (what CI checks out)
 #   3. <repo>/../<name>             (a sibling checkout)
 #   4. stdpath('data')/lazy/<name>  (what a plugin manager installed)
+#   5. $REPOS_DIR/<name>            (the root of all checkouts, when the machine sets it)
+#   6. <main checkout>/../<name>    (in a git worktree, the siblings of the checkout it was made from:
+#                                    a worktree under .claude/worktrees has none beside it)
 
 set -euo pipefail
 
@@ -74,7 +77,18 @@ show_path() {
   printf '%s' "${1//\\//}"
 }
 
-# resolve <name>: sets RESOLVED, or exits 1 naming all four places.
+# The checkout this one is a worktree of (empty when it is not one): the parent of the git common dir.
+main_checkout() {
+  local common
+  common="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 0
+  [[ -n "$common" && "$(basename "$common")" == ".git" ]] || return 0
+  common="$(cd "$common/.." 2>/dev/null && pwd)" || return 0
+  [[ "$common" != "$ROOT" ]] && printf '%s' "$common"
+  return 0
+}
+MAIN_CHECKOUT="$(main_checkout)"
+
+# resolve <name>: sets RESOLVED, or exits 1 naming all the places.
 resolve() {
   local name="$1" marker envname override
   marker="$(marker_of "$name")"
@@ -86,6 +100,9 @@ resolve() {
   p2="$(show_path "$ROOT/.deps/$name")"
   p3="$(show_path "$ROOT/../$name")"
   p4="$(show_path "$DATA/lazy/$name")"
+  local p5="unset" p6="not a worktree"
+  [[ -n "${REPOS_DIR:-}" ]] && p5="$(show_path "$REPOS_DIR/$name")"
+  [[ -n "$MAIN_CHECKOUT" ]] && p6="$(show_path "$MAIN_CHECKOUT/../$name")"
 
   if [[ -n "$override" ]]; then
     # An override that is set decides alone: it is never skipped for another checkout.
@@ -95,7 +112,10 @@ resolve() {
     fi
   else
     local dir
-    for dir in "$ROOT/.deps/$name" "$ROOT/../$name" "$DATA/lazy/$name"; do
+    local -a places=("$ROOT/.deps/$name" "$ROOT/../$name" "$DATA/lazy/$name")
+    [[ -n "${REPOS_DIR:-}" ]] && places+=("$REPOS_DIR/$name")
+    [[ -n "$MAIN_CHECKOUT" ]] && places+=("$MAIN_CHECKOUT/../$name")
+    for dir in "${places[@]}"; do
       if [[ -d "$dir/$marker" ]]; then
         RESOLVED="$dir"
         return 0
@@ -108,6 +128,8 @@ resolve() {
   2. .deps/$name ($p2)
   3. ../$name ($p3)
   4. stdpath('data')/lazy/$name ($p4)
+  5. \$REPOS_DIR/$name ($p5)
+  6. beside the main checkout of this worktree ($p6)
 Set \$$envname, or clone it to .deps/$name, or place it beside this repo."
 }
 
@@ -189,10 +211,34 @@ forward() {
 trap 'forward 130' INT
 trap 'forward 143' TERM
 trap 'forward 129' HUP
+# A caller that is killed outright sends no signal at all (a stopped background task of an agent: Windows ends the
+# outer shell only, this script and its nvim went on and the next run of the same commit queued behind them). A
+# watcher looks at the caller every two seconds and ends nvim when it is gone. TESTING_KEEP_RUNNING=1 turns it off
+# (a run meant to outlive its shell).
+caller=$PPID
+# shellcheck disable=SC2329 # started from run_nvim below
+watch_caller() {
+  while kill -0 "$1" 2>/dev/null; do
+    if ! kill -0 "$caller" 2>/dev/null; then
+      printf '%s\n' "testing: the caller of scripts/test.sh is gone: nvim is stopped" >&2 || true
+      kill -TERM "$1" 2>/dev/null || true
+      return 0
+    fi
+    sleep 2
+  done
+}
 run_nvim() {
   nvim "$@" <&0 &
   nvim_pid=$!
-  wait "$nvim_pid"
+  watcher=""
+  if [ "${TESTING_KEEP_RUNNING:-}" != 1 ] && [ "$caller" -gt 1 ]; then
+    watch_caller "$nvim_pid" </dev/null >/dev/null &
+    watcher=$!
+  fi
+  local code=0
+  wait "$nvim_pid" || code=$?
+  [ -z "$watcher" ] || kill "$watcher" 2>/dev/null || true
+  return "$code"
 }
 # `scripts/test.sh surface --from ir.json --baseline surface.baseline.json`: the surface regression gate (docs/SURFACE.md)
 if [ "${1:-}" = "surface" ]; then
@@ -215,17 +261,18 @@ if [ "${1:-}" = "conformance" ]; then
   exit $?
 fi
 # `scripts/test.sh ci [--profile=fast] [...]`: the pipeline of the `ci` section, or the one derived from the repository
-# (stylua, luacheck, the suite; docs/CI.md of testing.nvim), in the same environment. `ci verify`, `ci list` and
-# `ci hook` are its subcommands: --state-dir goes after `verify` (it reads the proof there), the others take none.
+# (stylua, luacheck, the suite; docs/CI.md of testing.nvim), in the same environment. A subcommand of `testing ci` goes
+# first, as its first argument: --state-dir goes after `verify`, `commit`, `remote`, `overview` and `land` (they keep
+# their proof and caches there); `list`, `hook`, `runner-guard`, `trust` and `release` take none.
 if [ "${1:-}" = "ci" ]; then
   shift
   ci_args=()
   case "${1:-}" in
-    verify)
+    verify | commit | remote | overview | land)
+      ci_args=("$1" --state-dir "$real_state")
       shift
-      ci_args=(verify --state-dir "$real_state")
       ;;
-    list | hook) ;;
+    list | hook | runner-guard | trust | release) ;;
     *) ci_args=(--state-dir "$real_state") ;;
   esac
   run_nvim -n -i NONE --headless -u NONE -l "$DRIVER" ci ${ci_args[@]+"${ci_args[@]}"} "$@"
