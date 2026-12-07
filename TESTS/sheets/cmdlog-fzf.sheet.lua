@@ -89,7 +89,6 @@ round(steps)
 
 return patient({
   id = "cmdlog.fzf",
-  feature = "cmdlog.preview",
   title = "cmdlog.nvim: picker = 'fzf' with the real fzf: a fragment finds the entry, <CR> inserts, runs nothing",
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },

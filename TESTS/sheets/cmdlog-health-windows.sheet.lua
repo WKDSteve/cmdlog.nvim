@@ -15,7 +15,6 @@ end
 
 return patient({
   id = "cmdlog.health-windows",
-  feature = "cmdlog.health",
   title = "cmdlog.nvim: with SHELL unset on Windows, :checkhealth reports the PSReadLine file below %APPDATA%",
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },

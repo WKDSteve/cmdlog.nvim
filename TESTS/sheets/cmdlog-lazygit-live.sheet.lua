@@ -17,7 +17,6 @@ end
 
 return patient({
   id = "cmdlog.lazygit-live",
-  feature = "cmdlog.lazygit",
   title = "cmdlog.nvim: <C-g> with the real gitsuite.nvim opens the lazygit float for the repo root; q leaves Neovim sane",
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },
