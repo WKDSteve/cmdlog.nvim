@@ -2947,6 +2947,15 @@ do
       type(file_preview) == "string" and file_preview:find("head", 1, true) ~= nil,
       tostring(file_preview)
     )
+    -- fzf-lua's `{ fn, type = "cmd" }` contract: fn(items, fzf_lines, fzf_columns, ctx). A
+    -- list taken as the string raised E730 in fzf-lua's RPC callback, and Neovim stood in a
+    -- hit-enter prompt on every preview.
+    local ok_list, list_preview = pcall(previewer, { ":edit " .. file }, 29, 71, { env = {} })
+    check(
+      "fzf-previewer: fzf-lua's item list previews like the plain entry",
+      ok_list and list_preview == file_preview,
+      tostring(list_preview)
+    )
     vim.fn.delete(file)
 
     check(

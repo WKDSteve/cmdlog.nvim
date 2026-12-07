@@ -93,12 +93,6 @@ return patient({
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },
   requires = {
-    -- Linux and macOS run cmdlog's preview command in fzf, and there the child stands in a hit-enter prompt with no
-    -- message once the preview runs (task cmdlog.nvim/fzf-vorschau-unter-linux-haelt-neovim-im-hit-enter-prompt).
-    {
-      lua = [[vim.fn.has("win32") == 1]],
-      reason = "on Linux and macOS the fzf preview ends in a hit-enter prompt",
-    },
     { lua = [[vim.fn.executable("fzf") == 1]], reason = "the fzf program is not on PATH" },
     {
       lua = [[(function()

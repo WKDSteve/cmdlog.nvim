@@ -87,14 +87,21 @@ end
 --- run something to render anything, so they preview only when
 --- `preview_execute` is enabled and the entry passes preview_policy;
 --- otherwise the command and the reason are echoed instead.
---- @return fun(entry: string, _: any): string|nil
+---
+--- fzf-lua calls the `{ fn, type = "cmd" }` form with the selected items as a
+--- list (`fn(items, fzf_lines, fzf_columns, ctx)`), so the entry is
+--- `items[1]`; a plain string is accepted too. Fed a list as the string, the
+--- function raised E730 inside fzf-lua's RPC callback, and Neovim stood in a
+--- hit-enter prompt on every preview.
+--- @return fun(entry: string|string[]|nil, ...: any): string|nil
 function M.command_previewer()
   local is_windows = require("lib.nvim.cross.platform.is_windows")()
 
-  return function(entry, _)
+  return function(entry)
     if is_windows then return nil end
 
-    local cmd = entry or ""
+    if type(entry) == "table" then entry = entry[1] end
+    local cmd = type(entry) == "string" and entry or ""
     local plan = policy.plan(cmd)
 
     if plan.kind == "file" and plan.allowed then
