@@ -24,7 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A re-run (after `testing ci trust` released a refused commit) has a group of its own: no push cancels it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.run_attempt != '1' && format('-rerun-{0}', github.sha) || '' }}
   cancel-in-progress: true
 
 jobs:
