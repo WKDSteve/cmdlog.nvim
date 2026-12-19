@@ -2,22 +2,11 @@
 -- cmdlog.nvim/testblatt-bindings-checkliste; section 10 of ALL/manual-test-checklists/cmdlog.md). gitsuite.nvim is
 -- no dependency of the suite: its absence is real, its presence a recording stand-in for
 -- `gitsuite.features.ui`. The real float and lazygit binary: cmdlog-lazygit-live, beside a gitsuite.nvim checkout.
--- Under load (a busy machine, a suite with a low CPU priority) the child answers slowly: a `wait`, `lua` or `settle`
--- step gets at least LOAD_MS instead of testing.sheet's 2 s, 10 s and the few hundred ms of a settle (a step that is
--- met still returns at once). Measured under 24 busy loops: `_G.ready()` took up to 3.3 s, a `settle = 200` did not
--- fit two probes.
-local LOAD_MS = 15000
-local function patient(sheet)
-  for i = 1, #sheet.steps do
-    local step = sheet.steps[i]
-    if (step.wait or step.lua) and (step.timeout or 0) < LOAD_MS then step.timeout = LOAD_MS end
-    if step.settle and step.settle < LOAD_MS then step.settle = LOAD_MS end
-  end
-  return sheet
-end
-
-return patient({
+return {
   id = "cmdlog.lazygit",
+  -- under load (a busy machine) the child answers 15 to 30 times slower (`_G.ready()` took up to 3.3 s under 24 busy
+  -- loops): every wait, lua, settle and expect gets 15 s instead of 2 s, 10 s and a few hundred ms
+  limits = { wait = 15000, lua = 15000, settle = 15000, expect = 15000 },
   feature = "cmdlog.lazygit",
   title = "cmdlog.nvim: <C-g> opens lazygit for the repo root, only in the project picker, a notify without gitsuite",
   task = "cmdlog.nvim/manual-checklist-run",
@@ -97,4 +86,4 @@ return patient({
     { lua = [[require("telescope.actions").close(vim.api.nvim_get_current_buf())]] },
     { wait = "not _G.P()" },
   },
-})
+}

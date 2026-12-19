@@ -4,19 +4,11 @@
 -- (cmdlog-lazygit checks the call through a recording stand-in on every machine). lazygit's config and state
 -- directories point into the sandbox (CONFIG_DIR, XDG_*, LOCALAPPDATA of the child), so the real lazygit state of
 -- this machine is never touched; the repository is a throwaway `git init`.
--- Under load the child answers slowly: a `wait`, `lua` or `settle` step gets at least LOAD_MS (see cmdlog-lazygit).
-local LOAD_MS = 15000
-local function patient(sheet)
-  for i = 1, #sheet.steps do
-    local step = sheet.steps[i]
-    if (step.wait or step.lua) and (step.timeout or 0) < LOAD_MS then step.timeout = LOAD_MS end
-    if step.settle and step.settle < LOAD_MS then step.settle = LOAD_MS end
-  end
-  return sheet
-end
-
-return patient({
+return {
   id = "cmdlog.lazygit-live",
+  -- under load (a busy machine) the child answers 15 to 30 times slower (`_G.ready()` took up to 3.3 s under 24 busy
+  -- loops): every wait, lua, settle and expect gets 15 s instead of 2 s, 10 s and a few hundred ms
+  limits = { wait = 15000, lua = 15000, settle = 15000, expect = 15000 },
   title = "cmdlog.nvim: <C-g> with the real gitsuite.nvim opens the lazygit float for the repo root; q leaves Neovim sane",
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },
@@ -106,4 +98,4 @@ return patient({
     { keys = ":let g:after = 2<CR>" },
     { expect = "vim.g.after == 2", note = "the editor takes commands again" },
   },
-})
+}

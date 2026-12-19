@@ -1,22 +1,11 @@
 -- Live check: the views the tracker feeds, `:Cmdlog project`, `stats` and `lua` (task
 -- cmdlog.nvim/testblatt-bindings-checkliste; section 3 of ALL/manual-test-checklists/cmdlog.md). The
 -- commands are really typed, so what the pickers show went through the CmdlineLeave tracker.
--- Under load (a busy machine, a suite with a low CPU priority) the child answers slowly: a `wait`, `lua` or `settle`
--- step gets at least LOAD_MS instead of testing.sheet's 2 s, 10 s and the few hundred ms of a settle (a step that is
--- met still returns at once). Measured under 24 busy loops: `_G.ready()` took up to 3.3 s, a `settle = 200` did not
--- fit two probes.
-local LOAD_MS = 15000
-local function patient(sheet)
-  for i = 1, #sheet.steps do
-    local step = sheet.steps[i]
-    if (step.wait or step.lua) and (step.timeout or 0) < LOAD_MS then step.timeout = LOAD_MS end
-    if step.settle and step.settle < LOAD_MS then step.settle = LOAD_MS end
-  end
-  return sheet
-end
-
-return patient({
+return {
   id = "cmdlog.derived",
+  -- under load (a busy machine) the child answers 15 to 30 times slower (`_G.ready()` took up to 3.3 s under 24 busy
+  -- loops): every wait, lua, settle and expect gets 15 s instead of 2 s, 10 s and a few hundred ms
+  limits = { wait = 15000, lua = 15000, settle = 15000, expect = 15000 },
   feature = "cmdlog.derived",
   title = "cmdlog.nvim: :Cmdlog project is per repository, stats counts, lua filters",
   task = "cmdlog.nvim/manual-checklist-run",
@@ -105,4 +94,4 @@ return patient({
     { input = "<C-c>" },
     { wait = "not _G.P()" },
   },
-})
+}
