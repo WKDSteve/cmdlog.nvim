@@ -293,13 +293,13 @@ end
 ---@field detect? fun(lines: string[]): Cmdlog.ShellFormat  The format of this file, for a shell that writes several
 
 ---@internal
----fish stores the command JSON-escaped; unescape it, keeping the raw text when
----it does not decode.
+---fish escapes a backslash as `\\` and a line break as `\n` and nothing else; a
+---quote stands as it is (`\"` is read as a quote too, fish never writes it).
 ---@param raw string
 ---@return string
 local function fish_decode(raw)
-  local okdec, dec = pcall(vim.fn.json_decode, '"' .. raw .. '"')
-  return okdec and dec or raw
+  local escapes = { ["\\"] = "\\", n = "\n", ['"'] = '"' }
+  return (raw:gsub("\\(.)", escapes))
 end
 
 --- One command per line with no extra syntax: what every plain-text history
