@@ -4,17 +4,24 @@
 local M = {}
 
 --- Fetch raw Neovim command-line history
+---
+--- Read entry by entry with `histget()`: the output of `:history` is made for
+--- the screen and shortens every entry wider than 'columns' to `abc...xyz`,
+--- which a picker would then insert, favorite and fail to delete.
 --- @return string[] Raw history (oldest to newest)
 function M.get_command_history()
-  local output = vim.api.nvim_exec2("history :", { output = true }).output
-  local entries = {}
+  local newest_first = {}
 
-  for line in vim.gsplit(output, "\n") do
-    -- The most-recently-added entry is marked with a leading '>' in place
-    -- of a space rather than getting its own index, so the marker must be
-    -- accepted alongside plain whitespace or that entry is silently dropped.
-    local cmd = line:match("^[%s>]*%d+%s+(.*)")
-    if cmd and cmd ~= "" then table.insert(entries, cmd) end
+  -- negative index: the position counted from the newest entry; "" past the oldest
+  for i = 1, vim.o.history do
+    local cmd = vim.fn.histget(":", -i)
+    if cmd == "" then break end
+    newest_first[#newest_first + 1] = cmd
+  end
+
+  local entries = {}
+  for i = #newest_first, 1, -1 do
+    entries[#entries + 1] = newest_first[i]
   end
 
   return entries
