@@ -83,11 +83,11 @@ end
 ---@type table<string, string[]>
 local favorites_cache = {}
 
--- Snapshot of the favorites list taken right before the most recent
--- M.toggle(), keyed by the resolved path it applied to. Session-local
--- (not persisted) and single-level: only the last toggle can be undone.
----@type { path: string, list: string[] }|nil
-local last_toggle_snapshot = nil
+-- The most recent M.toggle(): the command, the file it applied to, and the
+-- position it was removed from (nil when it was added). Session-local (not
+-- persisted) and single-level: only the last toggle can be undone.
+---@type { path: string, cmd: string, at: integer|nil }|nil
+local last_toggle = nil
 
 --- Load favorites from disk (with caching, keyed by the resolved path so
 --- switching projects doesn't leak favorites between them).
@@ -158,36 +158,45 @@ end
 --- @param cmd string
 function M.toggle(cmd)
   local favs = M.load()
-  last_toggle_snapshot = { path = expand_path(get_favorites_path()), list = vim.deepcopy(favs) }
 
   ---@type string[]
   local new = {}
 
-  local found = false
-  for _, entry in ipairs(favs) do
+  local found_at = nil
+  for i, entry in ipairs(favs) do
     if entry == cmd then
-      found = true
+      found_at = found_at or i
     else
       table.insert(new, entry)
     end
   end
 
-  if not found then table.insert(new, cmd) end
+  if not found_at then table.insert(new, cmd) end
+  last_toggle = { path = expand_path(get_favorites_path()), cmd = cmd, at = found_at }
 
   M.save(new)
 end
 
---- Undo the most recent M.toggle(), restoring the favorites list as it was
---- right before that call. Single-level: only the last toggle is
---- remembered, and only for the project/global file it applied to.
+--- Undo the most recent M.toggle(): remove what it added, or put what it
+--- removed back where it was. What was changed since (import, move) stays.
+--- Single-level: only the last toggle is remembered, and only for the
+--- project/global file it applied to.
 --- @return boolean ok false if there's nothing to undo (or the resolved
 ---   favorites path has since changed, e.g. a project switch)
 function M.undo_last_toggle()
-  if not last_toggle_snapshot then return false end
-  if last_toggle_snapshot.path ~= expand_path(get_favorites_path()) then return false end
+  if not last_toggle then return false end
+  if last_toggle.path ~= expand_path(get_favorites_path()) then return false end
 
-  M.save(last_toggle_snapshot.list)
-  last_toggle_snapshot = nil
+  local favs = {}
+  for _, entry in ipairs(M.load()) do
+    if entry ~= last_toggle.cmd then favs[#favs + 1] = entry end
+  end
+  if last_toggle.at then
+    table.insert(favs, math.min(last_toggle.at, #favs + 1), last_toggle.cmd)
+  end
+
+  M.save(favs)
+  last_toggle = nil
   return true
 end
 
