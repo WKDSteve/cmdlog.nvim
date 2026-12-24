@@ -64,6 +64,11 @@ function M.setup()
     if is_redacted(cmd) then return end
 
     local errmsg_before = vim.v.errmsg
+    -- A flagged command loses its flag when it runs through. v:errmsg cannot
+    -- tell that apart from the same error once more unless it starts empty, so
+    -- it is emptied for flagged commands only, and put back afterwards.
+    local flagged = errors.is_known_bad(cmd) and not cmd:find("errmsg", 1, true)
+    if flagged then vim.api.nvim_set_vvar("errmsg", "") end
 
     -- Deferred: project_history.record()/stats.record() each do a
     -- synchronous JSON-encode + disk write (see core/store.lua), and
@@ -76,8 +81,12 @@ function M.setup()
       project_history.record(cmd)
       stats.record(cmd)
 
-      if vim.v.errmsg ~= "" and vim.v.errmsg ~= errmsg_before then
-        errors.record(cmd, vim.v.errmsg)
+      local errmsg = vim.v.errmsg
+      if errmsg ~= "" and (flagged or errmsg ~= errmsg_before) then
+        errors.record(cmd, errmsg)
+      elseif flagged then
+        errors.clear(cmd)
+        vim.api.nvim_set_vvar("errmsg", errmsg_before)
       end
     end)
   end, {

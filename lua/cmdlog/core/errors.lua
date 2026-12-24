@@ -69,6 +69,15 @@ function M.record(cmd, errmsg)
   store.save_json(config.options.errors_path, data)
 end
 
+--- Forget that `cmd` ever failed: it ran through since.
+---@param cmd string
+function M.clear(cmd)
+  local data = load()
+  if data[cmd] == nil then return end
+  data[cmd] = nil
+  store.save_json(config.options.errors_path, data)
+end
+
 --- Whether `cmd` is known to have failed previously.
 ---@param cmd string
 ---@return boolean
