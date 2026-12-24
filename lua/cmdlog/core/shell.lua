@@ -290,6 +290,7 @@ end
 ---@field matches fun(line: string, cmd: string): boolean  Whether a raw line parses to `cmd`
 ---@field continues? fun(line: string, prev: string): boolean  Whether `line` is more of the entry `prev` belongs to
 ---@field stamp? string  Pattern of a line that dates the entry below it
+---@field detect? fun(lines: string[]): Cmdlog.ShellFormat  The format of this file, for a shell that writes several
 
 ---@internal
 ---fish stores the command JSON-escaped; unescape it, keeping the raw text when
@@ -315,22 +316,49 @@ local PLAIN = {
   end,
 }
 
+--- zsh with EXTENDED_HISTORY: `: 1609459200:0;command`
+local ZSH_EXTENDED = "^: *%d+:%d+;%s*(.*)$"
+
+--- A line break inside a zsh command is written as backslash, newline.
+---@param prev string
+---@return boolean
+local function zsh_continues(_, prev)
+  return prev:sub(-1) == "\\"
+end
+
+---@type Cmdlog.ShellFormat
+local ZSH_WITH_STAMPS = {
+  parse_line = function(line)
+    return line:match(ZSH_EXTENDED)
+  end,
+  matches = function(line, cmd)
+    return line:match(ZSH_EXTENDED) == cmd
+  end,
+  continues = zsh_continues,
+}
+
+--- zsh's default: the command alone, a `;` in it included.
+---@type Cmdlog.ShellFormat
+local ZSH_PLAIN = {
+  parse_line = PLAIN.parse_line,
+  matches = PLAIN.matches,
+  continues = zsh_continues,
+}
+
 --- Parsing a history file and finding the raw line of a parsed command are two
 --- halves of one format, so they sit side by side here: `delete_entry` must
 --- mirror `get_shell_history` exactly, and one table keeps them in step.
 ---@type table<string, Cmdlog.ShellFormat>
 local SHELLS = {
-  -- zsh extended history format: : 1609459200:0;command
+  -- which of the two forms a file is in shows in its lines
   zsh = {
-    parse_line = function(line)
-      return line:match(";%s*(.*)")
-    end,
-    matches = function(line, cmd)
-      return line:match(";%s*(.*)") == cmd
-    end,
-    -- a line break inside a command is written as backslash, newline
-    continues = function(_, prev)
-      return prev:sub(-1) == "\\"
+    parse_line = ZSH_PLAIN.parse_line,
+    matches = ZSH_PLAIN.matches,
+    detect = function(lines)
+      for _, line in ipairs(lines) do
+        if line:match(ZSH_EXTENDED) then return ZSH_WITH_STAMPS end
+      end
+      return ZSH_PLAIN
     end,
   },
   -- plain lines, or with timestamps commented (#1609459200)
@@ -362,6 +390,24 @@ local SHELLS = {
 }
 SHELLS.ksh = SHELLS.bash
 SHELLS.csh = SHELLS.bash
+
+--- The format `lines` of a `shell` history file are in.
+---@param shell string
+---@param lines string[]
+---@return Cmdlog.ShellFormat
+local function format_of(shell, lines)
+  local fmt = SHELLS[shell] or PLAIN
+  return fmt.detect and fmt.detect(lines) or fmt
+end
+
+--- Whether line `i` is more of the entry above it rather than one of its own.
+---@param fmt Cmdlog.ShellFormat
+---@param lines string[]
+---@param i integer
+---@return boolean
+local function is_continuation(fmt, lines, i)
+  return i > 1 and fmt.continues ~= nil and fmt.continues(lines[i], lines[i - 1])
+end
 
 --- Every command read from the detected shell's history file, parsed per that
 --- shell's format (or via `shell_history.parse`, if configured).
@@ -414,9 +460,9 @@ function M.get_shell_history()
     return history
   end
 
-  local fmt = SHELLS[shell] or PLAIN
-  for _, line in ipairs(lines) do
-    local cmd = fmt.parse_line(line)
+  local fmt = format_of(shell, lines)
+  for i, line in ipairs(lines) do
+    local cmd = not is_continuation(fmt, lines, i) and fmt.parse_line(line)
     if cmd and cmd ~= "" then table.insert(history, cmd) end
   end
 
@@ -426,11 +472,11 @@ end
 --- Returns true if the raw history-file `line` parses to `cmd` for the given shell.
 --- Mirrors the per-shell parsing in `M.get_shell_history()`.
 ---@internal
----@param shell string
+---@param fmt Cmdlog.ShellFormat
 ---@param line string
 ---@param cmd string
 ---@return boolean
-local function line_matches_command(shell, line, cmd)
+local function line_matches_command(fmt, line, cmd)
   local custom = M.custom_matcher()
   if custom then
     local ok, matched = pcall(custom, line, cmd)
@@ -438,7 +484,7 @@ local function line_matches_command(shell, line, cmd)
     return ok and matched == true
   end
 
-  return (SHELLS[shell] or PLAIN).matches(line, cmd)
+  return fmt.matches(line, cmd)
 end
 
 --- Deletes every occurrence of `cmd` from the detected shell's history file.
@@ -490,12 +536,13 @@ function M.delete_entry(cmd, opts, on_done)
     -- to a removed line goes with it: left behind, a fish `when:` would date
     -- the entry above, and the rest of a multi-line zsh command would become
     -- a command of its own. Not for a user format, which only `matches` knows.
-    local fmt = not M.custom_matcher() and SHELLS[shell] or PLAIN
+    local fmt = M.custom_matcher() and PLAIN or format_of(shell, lines)
     local kept = {}
     local removed = 0
     local dropping = false
     for i, line in ipairs(lines) do
-      if line_matches_command(shell, line, cmd) then
+      local continuation = is_continuation(fmt, lines, i)
+      if not continuation and line_matches_command(fmt, line, cmd) then
         removed = removed + 1
         dropping = true
         -- The date line only when it dates nothing else: bash keeps a
@@ -509,7 +556,7 @@ function M.delete_entry(cmd, opts, on_done)
         then
           kept[#kept] = nil
         end
-      elseif not (dropping and fmt.continues and fmt.continues(line, lines[i - 1])) then
+      elseif not (dropping and continuation) then
         dropping = false
         table.insert(kept, line)
       end
