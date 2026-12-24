@@ -19,6 +19,7 @@ is the short version of all of it.
 | Page | Answers |
 | --- | --- |
 | [what-you-get.md](what-you-get.md) | The 5–8 things that matter on day one, with the two demo images |
+| [GLOSSARY.md](GLOSSARY.md) | What the terms this plugin uses mean here |
 | [FEATURES/](FEATURES/README.md) | One page per part of the plugin — the command surface, the history sources, favorites and tags, the picker UI, and the two safety features — grouped by what they belong to rather than by when they arrived |
 | [integrations.md](integrations.md) | Which third-party plugins cmdlog notices when installed |
 | [around-it.md](around-it.md) | How cmdlog's scope differs from its siblings in the collection |

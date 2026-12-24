@@ -53,6 +53,7 @@ each page answers.
 
 - [What you get with the defaults](docs/what-you-get.md) — the 5–8 things that matter on day one.
 - [Features](docs/FEATURES/README.md) — one page per part of the plugin, and why each has its shape.
+- [Glossary](docs/GLOSSARY.md) — the terms this plugin uses, and what they mean here.
 - [Workflow](docs/WORKFLOW.md) — how the subcommands, favorites, tags and scoping combine into a habit.
 - [Around it](docs/around-it.md) — how this plugin's scope differs from its siblings in the collection.
 - [Integrations](docs/integrations.md) — which third-party plugins cmdlog notices when installed.
