@@ -274,6 +274,8 @@ else
   package.loaded["cmdlog.core.errors"] = nil
   errors = require("cmdlog.core.errors")
   errors.record("bad cmd", "E123")
+  -- picker_utils holds the module it was loaded with, which reads the file
+  require("cmdlog.core.store").flush_all()
 
   config.options.risky_patterns = { "rm%s+%-rf" }
   config.options.highlight_risky = true
@@ -1236,6 +1238,7 @@ do
     vim.fn.writefile({ vim.fn.json_encode(data) }, path)
     package.loaded[module] = nil
     record(require(module))
+    require("cmdlog.core.store").flush_all()
     package.loaded[module] = nil
     config.options[option] = saved
     return vim.fn.json_decode(vim.fn.readfile(path))
@@ -2141,6 +2144,7 @@ do
   -- this module writes) must be rejected the same way a decode failure is:
   -- backed up before the next load-modify-save (record()) would otherwise
   -- silently overwrite it with a near-empty file and no trace.
+  require("cmdlog.core.store").flush_all()
   vim.fn.delete(tmp .. ".corrupt")
   vim.fn.writefile({ vim.fn.json_encode({ "not", "a", "record" }) }, tmp)
   package.loaded["cmdlog.core.errors"] = nil
@@ -2156,6 +2160,7 @@ do
     vim.fn.filereadable(tmp .. ".corrupt") == 1
   )
   bad_errors.record("git log", "E999: broken")
+  require("cmdlog.core.store").flush_all()
   local on_disk = require("cmdlog.core.store").load_json(tmp, {})
   check(
     "errors: recording after a wrong-shape load still works and persists",
@@ -2205,6 +2210,7 @@ do
   -- with the wrong shape (here: a string count) must not crash
   -- by_frequency()'s comparator, and the whole load is rejected rather than
   -- trusting the rest of the file.
+  require("cmdlog.core.store").flush_all()
   vim.fn.delete(tmp .. ".corrupt")
   vim.fn.writefile(
     { vim.fn.json_encode({ ["git status"] = { count = "not-a-number", last_used = 1 } }) },
@@ -2225,6 +2231,7 @@ do
     vim.fn.filereadable(tmp .. ".corrupt") == 1
   )
   bad_stats.record("git log")
+  require("cmdlog.core.store").flush_all()
   local on_disk = require("cmdlog.core.store").load_json(tmp, {})
   check(
     "stats: recording after a shape-invalid load still works and persists",
@@ -2400,6 +2407,7 @@ do
     local test_root = project_history.get_git_root()
     check("project_history: the throwaway Git root is found", test_root ~= nil)
     project_history.record("git log", test_root)
+    require("cmdlog.core.store").flush_all()
     local on_disk = require("cmdlog.core.store").load_json(tmp, {})
     check(
       "project_history: recording after a shape-invalid load still works and persists",

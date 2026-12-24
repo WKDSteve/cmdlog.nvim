@@ -6,9 +6,6 @@ local store = require("cmdlog.core.store")
 
 local M = {}
 
----@type table<string, { count: integer, last_used: integer }>|nil
-local cache = nil
-
 -- Generous headroom over any real command-history size; a corrupt or
 -- hand-edited stats.json with more entries than this is rejected outright,
 -- not silently truncated. `M.record` makes room for a new command, so a file
@@ -44,13 +41,9 @@ local function is_valid(data)
   return true
 end
 
----@internal
----@return table<string, { count: integer, last_used: integer }>
-local function load()
-  if cache then return cache end
-  cache = store.load_json(config.options.stats_path, {}, is_valid)
-  return cache
-end
+local journal = store.journal(function()
+  return config.options.stats_path
+end, is_valid)
 
 ---@internal
 --- Drop the least recently used commands until one more fits.
@@ -72,22 +65,21 @@ end
 function M.record(cmd)
   if not cmd or cmd == "" then return end
 
-  local data = load()
-  if not data[cmd] then make_room(data) end
-  local entry = data[cmd] or { count = 0, last_used = 0 }
-  entry.count = entry.count + 1
-  entry.last_used = os.time()
-  data[cmd] = entry
-
-  cache = data
-  store.save_json(config.options.stats_path, data)
+  local ran_at = os.time()
+  journal.change(function(data)
+    if not data[cmd] then make_room(data) end
+    local entry = data[cmd] or { count = 0, last_used = 0 }
+    entry.count = entry.count + 1
+    entry.last_used = math.max(entry.last_used, ran_at)
+    data[cmd] = entry
+  end)
 end
 
 --- Return commands sorted by usage count (descending, ties broken by
 --- most-recently-used first).
 ---@return string[]
 function M.by_frequency()
-  local data = load()
+  local data = journal.view()
   local cmds = vim.tbl_keys(data)
   table.sort(cmds, function(a, b)
     if data[a].count ~= data[b].count then return data[a].count > data[b].count end
@@ -100,7 +92,7 @@ end
 ---@param cmd string
 ---@return string|nil
 function M.describe(cmd)
-  local entry = load()[cmd]
+  local entry = journal.view()[cmd]
   if not entry then return nil end
   return ("used %dx, last %s"):format(entry.count, os.date("%Y-%m-%d %H:%M", entry.last_used))
 end

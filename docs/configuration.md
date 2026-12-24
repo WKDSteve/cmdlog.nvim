@@ -43,6 +43,12 @@ reported once via `vim.notify` and again by `:checkhealth cmdlog`.
 | `highlight_risky` | `true` | Highlight destructive-looking commands |
 | `risky_patterns` | ten Lua patterns (`rm -rf`, `git reset --hard`, …) | What counts as risky |
 
+Usage counts, project history and the error log are not written per command:
+they are collected for up to 30 seconds (less when Neovim exits, loses the
+focus or is suspended), so a killed Neovim loses at most those. Several
+Neovim instances can share the files: each write reads the file again under a
+lock (`.<name>.lock` beside it) and adds its own changes to it.
+
 ## Options in detail
 
 ### `mappings`

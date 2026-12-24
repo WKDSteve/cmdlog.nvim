@@ -70,10 +70,9 @@ function M.setup()
     local flagged = errors.is_known_bad(cmd) and not cmd:find("errmsg", 1, true)
     if flagged then vim.api.nvim_set_vvar("errmsg", "") end
 
-    -- Deferred: project_history.record()/stats.record() each do a
-    -- synchronous JSON-encode + disk write (see core/store.lua), and
-    -- project_history.record() may also resolve the Git root (cached,
-    -- but still a potential subprocess spawn on a cache miss). None of
+    -- Deferred: the stores read their file on first use (see
+    -- core/store.lua), and project_history.record() may also resolve the
+    -- Git root (cached, but a filesystem walk on a cache miss). None of
     -- that needs to finish before CmdlineLeave returns control to the
     -- editor, so it's pushed onto the next event-loop tick instead of
     -- running inline on every ':' command.

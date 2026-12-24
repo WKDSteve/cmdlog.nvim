@@ -42,6 +42,8 @@ return function(H)
 
   vim.cmd("delfunction CmdlogSpecMaybe")
   pcall(vim.api.nvim_del_augroup_by_name, "cmdlog_tracker")
+  require("cmdlog.core.store").flush_all()
+  pcall(vim.api.nvim_del_augroup_by_name, "cmdlog_store")
   config.options.track_commands = saved.track
   for _, key in ipairs({ "errors_path", "stats_path", "project_history_path" }) do
     config.options[key] = saved[key]

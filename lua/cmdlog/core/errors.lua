@@ -10,9 +10,6 @@ local store = require("cmdlog.core.store")
 
 local M = {}
 
----@type table<string, string>|nil
-local cache = nil
-
 -- Generous headroom over any real command-history size; a corrupt or
 -- hand-edited errors.json with more entries than this is rejected outright,
 -- not silently truncated. `M.record` makes room for a new command, so a file
@@ -45,13 +42,9 @@ local function is_valid(data)
   return true
 end
 
----@internal
----@return table<string, string>
-local function load()
-  if cache then return cache end
-  cache = store.load_json(config.options.errors_path, {}, is_valid)
-  return cache
-end
+local journal = store.journal(function()
+  return config.options.errors_path
+end, is_valid)
 
 --- Record that `cmd` failed with `errmsg`.
 ---@param cmd string
@@ -59,30 +52,29 @@ end
 function M.record(cmd, errmsg)
   if not cmd or cmd == "" then return end
 
-  local data = load()
-  -- Entries carry no age, so any of them makes room for a new one.
-  while not data[cmd] and vim.tbl_count(data) >= MAX_ENTRIES do
-    data[next(data)] = nil
-  end
-  data[cmd] = errmsg
-  cache = data
-  store.save_json(config.options.errors_path, data)
+  journal.change(function(data)
+    -- Entries carry no age, so any of them makes room for a new one.
+    while not data[cmd] and vim.tbl_count(data) >= MAX_ENTRIES do
+      data[next(data)] = nil
+    end
+    data[cmd] = errmsg
+  end)
 end
 
 --- Forget that `cmd` ever failed: it ran through since.
 ---@param cmd string
 function M.clear(cmd)
-  local data = load()
-  if data[cmd] == nil then return end
-  data[cmd] = nil
-  store.save_json(config.options.errors_path, data)
+  if journal.view()[cmd] == nil then return end
+  journal.change(function(data)
+    data[cmd] = nil
+  end)
 end
 
 --- Whether `cmd` is known to have failed previously.
 ---@param cmd string
 ---@return boolean
 function M.is_known_bad(cmd)
-  return load()[cmd] ~= nil
+  return journal.view()[cmd] ~= nil
 end
 
 return M

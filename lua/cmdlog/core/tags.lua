@@ -7,9 +7,6 @@ local store = require("cmdlog.core.store")
 
 local M = {}
 
----@type table<string, string[]>|nil
-local cache = nil
-
 -- Generous headroom over any real favorites-tagging usage; a corrupt or
 -- hand-edited favorite_tags.json with more entries than this is rejected
 -- outright, not silently truncated.
@@ -45,26 +42,15 @@ local function is_valid(data)
   return true
 end
 
----@internal
----@return table<string, string[]>
-local function load()
-  if cache then return cache end
-  cache = store.load_json(config.options.favorite_tags_path, {}, is_valid)
-  return cache
-end
-
----@internal
----@param data table<string, string[]>
-local function save(data)
-  cache = data
-  store.save_json(config.options.favorite_tags_path, data)
-end
+local journal = store.journal(function()
+  return config.options.favorite_tags_path
+end, is_valid)
 
 --- Tags for a given command (empty list if none).
 ---@param cmd string
 ---@return string[]
 function M.get_tags(cmd)
-  return load()[cmd] or {}
+  return journal.view()[cmd] or {}
 end
 
 --- Add a tag to a command (no-op if already present).
@@ -72,13 +58,16 @@ end
 ---@param tag string
 function M.add_tag(cmd, tag)
   if not cmd or cmd == "" or not tag or tag == "" then return end
-  local data = load()
-  local tags = data[cmd] or {}
-  if not vim.tbl_contains(tags, tag) then
-    table.insert(tags, tag)
-    data[cmd] = tags
-    save(data)
-  end
+  if vim.tbl_contains(journal.view()[cmd] or {}, tag) then return end
+  journal.change(function(data)
+    local tags = data[cmd] or {}
+    if not vim.tbl_contains(tags, tag) then
+      table.insert(tags, tag)
+      data[cmd] = tags
+    end
+  end)
+  -- a tag is typed by hand and rare: write it at once
+  store.flush_all()
 end
 
 --- Commands tagged with `tag`.
@@ -86,7 +75,7 @@ end
 ---@return string[]
 function M.filter(tag)
   local result = {}
-  for cmd, tags in pairs(load()) do
+  for cmd, tags in pairs(journal.view()) do
     if vim.tbl_contains(tags, tag) then table.insert(result, cmd) end
   end
   return result
