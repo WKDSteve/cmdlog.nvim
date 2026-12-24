@@ -3459,6 +3459,7 @@ else
   local original_get_picker = actions_state.get_current_picker
 
   local closed
+  local selection ---@type table|nil what is selected in this picker
   ---@diagnostic disable-next-line: duplicate-set-field
   actions.close = function(bufnr)
     closed = bufnr
@@ -3476,7 +3477,16 @@ else
       get_multi_selection = function()
         return {}
       end,
+      get_selection = function()
+        return selection
+      end,
     }
+  end
+  -- one global for all pickers: the entry of the last one, still there
+  -- before this picker's list is
+  ---@diagnostic disable-next-line: duplicate-set-field
+  actions_state.get_selected_entry = function()
+    return { value = "last picker" }
   end
   ---@diagnostic disable-next-line: duplicate-set-field
   actions.toggle_selection = function() end
@@ -3567,10 +3577,7 @@ else
     local bound = collect_maps(mappings_factory(function() end, nil))
     check("mappings: <CR> (select) is bound", type(bound["i<CR>"]) == "function")
 
-    ---@diagnostic disable-next-line: duplicate-set-field
-    actions_state.get_selected_entry = function()
-      return { value = "git status" }
-    end
+    selection = { value = "git status" }
     local fed
     local original_feedkeys = vim.fn.feedkeys
     ---@diagnostic disable-next-line: duplicate-set-field
@@ -3603,10 +3610,7 @@ else
       refreshed = refreshed + 1
     end, nil, { tag = true, reorder = true }))
 
-    ---@diagnostic disable-next-line: duplicate-set-field
-    actions_state.get_selected_entry = function()
-      return { value = "git status" }
-    end
+    selection = { value = "git status" }
     closed = nil
     bound["i<Tab>"]() -- toggle_favorite
     -- The check below reads only synchronously-set state, but the toggle
@@ -3713,12 +3717,12 @@ else
         get_multi_selection = function()
           return {}
         end,
+        get_selection = function()
+          return selection
+        end,
       }
     end
-    ---@diagnostic disable-next-line: duplicate-set-field
-    actions_state.get_selected_entry = function()
-      return { value = "git status" }
-    end
+    selection = { value = "git status" }
     local delete_calls = {}
     local delete_fn = function(cmd, on_done, opts)
       delete_calls[#delete_calls + 1] = { cmd = cmd, opts = opts }
@@ -3736,6 +3740,14 @@ else
     check(
       "delete: a single selection deletes without confirmation and refreshes",
       #delete_calls == 1 and delete_calls[1].cmd == "git status" and closed == 1 and refreshed == 1,
+      vim.inspect(delete_calls)
+    )
+
+    selection, closed = nil, nil
+    bound["i<C-x>"]()
+    check(
+      "delete: an early key does not delete the entry of the last picker",
+      #delete_calls == 1 and closed == nil,
       vim.inspect(delete_calls)
     )
   end

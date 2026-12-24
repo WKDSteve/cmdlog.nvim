@@ -77,11 +77,19 @@ return function(refresh_fn, delete_fn, opts)
       end
     end
 
+    ---@internal
+    -- What is selected in THIS picker, nil until its list is there. state.get_selected_entry() is one global
+    -- for all pickers and still names the entry of the last one until then.
+    local function selected_entry()
+      local picker = state.get_current_picker(prompt_bufnr)
+      return picker and picker:get_selection()
+    end
+
     if not mappings.enabled then return true end
 
     if mappings.select then
       map("i", mappings.select, function()
-        local selected = state.get_selected_entry()
+        local selected = selected_entry()
         actions.close(prompt_bufnr)
         if selected and selected.value then
           -- Feed the selected command back into the command-line
@@ -92,7 +100,7 @@ return function(refresh_fn, delete_fn, opts)
 
     if mappings.toggle_favorite then
       map("i", mappings.toggle_favorite, function()
-        local selected = state.get_selected_entry()
+        local selected = selected_entry()
         if selected and selected.value then
           favorites.toggle(selected.value)
           actions.close(prompt_bufnr)
@@ -121,7 +129,7 @@ return function(refresh_fn, delete_fn, opts)
 
     if mappings.move_favorite_up and opts and opts.reorder then
       map("i", mappings.move_favorite_up, function()
-        local selected = state.get_selected_entry()
+        local selected = selected_entry()
         if selected and selected.value and favorites.move(selected.value, -1) then
           actions.close(prompt_bufnr)
           vim.schedule(refresh_fn)
@@ -131,7 +139,7 @@ return function(refresh_fn, delete_fn, opts)
 
     if mappings.move_favorite_down and opts and opts.reorder then
       map("i", mappings.move_favorite_down, function()
-        local selected = state.get_selected_entry()
+        local selected = selected_entry()
         if selected and selected.value and favorites.move(selected.value, 1) then
           actions.close(prompt_bufnr)
           vim.schedule(refresh_fn)
@@ -164,7 +172,7 @@ return function(refresh_fn, delete_fn, opts)
 
     if mappings.tag and opts and opts.tag then
       map("i", mappings.tag, function()
-        local selected = state.get_selected_entry()
+        local selected = selected_entry()
         if not selected or not selected.value then return end
         vim.ui.input({ prompt = "Add tag: " }, function(tag)
           if tag and tag ~= "" then
@@ -200,7 +208,7 @@ return function(refresh_fn, delete_fn, opts)
             if entry.value then targets[#targets + 1] = entry.value end
           end
         else
-          local selected = state.get_selected_entry()
+          local selected = selected_entry()
           if selected and selected.value then targets[1] = selected.value end
         end
 
