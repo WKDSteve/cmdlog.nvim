@@ -86,6 +86,13 @@ function M.check()
     info("gitsuite.nvim not installed: the project picker's lazygit mapping is unavailable")
   end
 
+  -- which-key is optional: it only lists the :Cmdlog keymaps in its own tree view.
+  if has_module("which-key") then
+    ok("which-key found: the :Cmdlog keymaps are registered with it")
+  else
+    info("which-key not installed: the :Cmdlog keymaps keep their own descriptions")
+  end
+
   local shell = require("cmdlog.core.shell")
   local shell_name = shell.get_shell_name()
   if shell_name ~= "" then
