@@ -39,13 +39,20 @@ end
 --- Best-effort delete across both underlying history sources: a combined-view
 --- entry might originate from Neovim's `:` history, the shell history file, or
 --- both. Neither call prompts/errors when `cmd` isn't found in that source.
+---
+--- The shell half goes first: it is the one that asks, and a "No" there leaves
+--- Neovim's history alone too.
 ---@param cmd string
 ---@param on_done fun(ok: boolean, err: string|nil)
 ---@param opts? { skip_confirm?: boolean }  forwarded to the shell half, which
 ---       is the only one that rewrites a file and therefore confirms
 local function delete_from_any_history(cmd, on_done, opts)
-  local nvim_ok = history_mod.delete_entry(cmd)
   shell_mod.delete_entry(cmd, opts, function(shell_ok, shell_err)
+    if not shell_ok and shell_err == "cancelled" then
+      on_done(false, shell_err)
+      return
+    end
+    local nvim_ok = history_mod.delete_entry(cmd)
     if nvim_ok or shell_ok then
       on_done(true)
     else
