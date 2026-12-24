@@ -251,9 +251,15 @@ function M.journal(path_of, validate)
         local done, err, info = with_lock(target, function()
           local data, load_err = M.load_json(target, {}, validate)
           if load_err and load_err:find("^unreadable") then return nil, load_err end
+          local written = #state.pending
           replay(data, state.pending)
           if not M.save_json(target, data) then return nil end
-          state.data, state.stamp, state.pending = data, M.stamp(target), {}
+          -- A write can run the event loop (a rename is retried): what was changed
+          -- meanwhile is not in the file and stays pending.
+          local later = vim.list_slice(state.pending, written + 1)
+          replay(data, later)
+          state.data, state.stamp, state.pending = data, M.stamp(target), later
+          if #later > 0 then all = false end
           return true
         end, { wait_ms = wait_ms or 500 })
         if not done then

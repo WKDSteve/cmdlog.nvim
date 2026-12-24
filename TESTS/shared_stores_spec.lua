@@ -121,6 +121,21 @@ return function(H)
   same(a.store.flush_all(), true, "the next flush")
   same(read("stats").held.count, 1, "writes the kept change")
 
+  -- a command tracked while a write is under way is written by the next one
+  fresh("during")
+  a = instance()
+  a.stats.record("first")
+  local save = a.store.save_json
+  a.store.save_json = function(...)
+    a.store.save_json = save
+    local ok = save(...)
+    a.stats.record("meanwhile")
+    return ok
+  end
+  a.store.flush_all()
+  a.store.flush_all()
+  same((read("stats") or {}).meanwhile ~= nil, true, "the change made during the write is kept")
+
   -- leaving Neovim, losing focus and the timer each write
   for _, event in ipairs({ "VimLeavePre", "FocusLost" }) do
     fresh(event)
