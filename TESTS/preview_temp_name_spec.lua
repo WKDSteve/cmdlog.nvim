@@ -2,7 +2,10 @@
 -- is called: `:redir` knows no escape for a blank or a `$` in the name of its file.
 
 return function(H)
-  if vim.fn.has("win32") == 1 then return end -- no fzf-lua preview there
+  if vim.fn.has("win32") == 1 then
+    print("n/a  no fzf-lua preview on Windows")
+    return
+  end
   local NAME = "CMDLOG_NVIM_TEMP_SPEC"
   local mark = "let g:cmdlog_temp_spec = 1"
   local options = require("cmdlog.config").options
