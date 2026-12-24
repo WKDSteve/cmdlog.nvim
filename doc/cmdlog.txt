@@ -146,6 +146,11 @@ project_history_path Path to the per-project history JSON file.
 stats_path           Path to the usage-stats JSON file.
 errors_path          Path to the known-error-commands JSON file.
 
+Usage counts, project history and the error log are collected for up to 30
+seconds before they are written (at once on exit, |FocusLost| and suspend).
+Several Neovim instances can share the files: each write reads the file again
+under a lock and adds its own changes.
+
 ==============================================================================
 COMMANDS                                               *cmdlog-commands*
 

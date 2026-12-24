@@ -9,9 +9,6 @@ local store = require("cmdlog.core.store")
 
 local M = {}
 
----@type table<string, string[]>|nil
-local cache = nil
-
 -- core.tracker calls M.record() on every ':' command (CmdlineLeave), and
 -- M.record() resolves the Git root when none is passed in -- so without
 -- caching, every single ':' command would block on a filesystem walk (and, in
@@ -88,13 +85,9 @@ local function is_valid(data)
   return true
 end
 
----@internal
----@return table<string, string[]>
-local function load()
-  if cache then return cache end
-  cache = store.load_json(config.options.project_history_path, {}, is_valid)
-  return cache
-end
+local journal = store.journal(function()
+  return config.options.project_history_path
+end, is_valid)
 
 --- Record a command against the given (or current) Git root.
 ---@param cmd string
@@ -104,15 +97,13 @@ function M.record(cmd, root)
   root = root or M.get_git_root()
   if not root then return end
 
-  local data = load()
-  data[root] = data[root] or {}
-  table.insert(data[root], cmd)
-  while #data[root] > MAX_COMMANDS_PER_ROOT do
-    table.remove(data[root], 1)
-  end
-
-  cache = data
-  store.save_json(config.options.project_history_path, data)
+  journal.change(function(data)
+    data[root] = data[root] or {}
+    table.insert(data[root], cmd)
+    while #data[root] > MAX_COMMANDS_PER_ROOT do
+      table.remove(data[root], 1)
+    end
+  end)
 end
 
 --- Return the recorded command list for the current Git root (oldest to
@@ -121,8 +112,7 @@ end
 function M.get_project_history()
   local root = M.get_git_root()
   if not root then return {} end
-  local data = load()
-  return data[root] or {}
+  return journal.view()[root] or {}
 end
 
 return M

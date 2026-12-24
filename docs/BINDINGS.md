@@ -112,5 +112,6 @@ One, and only when `track_commands` is on (it is by default):
 Registered by [`lua/cmdlog/core/tracker.lua`](../lua/cmdlog/core/tracker.lua),
 described in [`lua/cmdlog/bindings/autocmds.lua`](../lua/cmdlog/bindings/autocmds.lua).
 It ignores aborted and empty cmdlines and anything matching `redact_patterns`,
-and defers the actual writes with `vim.schedule` so a `:` command never waits
-on a disk write. `track_commands = false` skips the autocmd entirely.
+and defers the work with `vim.schedule` so a `:` command never waits on the disk.
+What it records is written at most every 30 seconds, and when Neovim exits, loses
+the focus or is suspended (augroup `cmdlog_store`). `track_commands = false` skips the autocmd entirely.

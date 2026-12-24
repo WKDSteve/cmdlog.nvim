@@ -7,6 +7,9 @@ local config = require("cmdlog.config")
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local read_file = require("lib.nvim.fs.read")
 local write_to_file = require("lib.nvim.fs.write.to_file")
+local write_atomic = require("lib.nvim.fs.write.atomic")
+local with_lock = require("lib.nvim.fs.with_lock")
+local store = require("cmdlog.core.store")
 local find_upward_dir = require("lib.nvim.fs.find_upward_dir")
 local expand_path = require("lib.nvim.cross.fs.expand_path")
 local notify = require("lib.nvim.notify.safe").create_safe("[cmdlog.nvim.favorites]")
@@ -80,7 +83,12 @@ local function commands_of(decoded)
   return commands, clean
 end
 
----@type table<string, string[]>
+local uv = vim.uv or vim.loop
+
+-- How often load() looks at the file again for what another Neovim wrote.
+local RECHECK_NS = 200 * 1000000
+
+---@type table<string, { list: string[], stamp: string, checked: number }>
 local favorites_cache = {}
 
 -- The most recent M.toggle(): the command, the file it applied to, and the
@@ -89,92 +97,136 @@ local favorites_cache = {}
 ---@type { path: string, cmd: string, at: integer|nil }|nil
 local last_toggle = nil
 
---- Load favorites from disk (with caching, keyed by the resolved path so
---- switching projects doesn't leak favorites between them).
----
---- The returned list is the live cache table, not a copy -- callers that
---- sort or otherwise mutate it in place (rather than reading it) must
---- `vim.deepcopy()` first, the way `M.move()` and the picker modules
---- already do, or they corrupt the cache for the rest of the session and
---- for the next `M.save()`.
---- @return string[] favorites or empty table
-function M.load()
-  -- expand_path, not vim.fn.expand (SEC-34): opts.favorites_path is a user
-  -- config value, and expand()'s backtick-span/&shell semantics do not
-  -- belong on it. Also matches M.save()'s cache key -- an unexpanded key
-  -- here would miss both the cache and the file M.save() actually wrote.
-  local target = expand_path(get_favorites_path())
-
-  if favorites_cache[target] then return favorites_cache[target] end
-
+---@internal
+---@param target string  the expanded favorites path
+---@return string[]|nil favorites  nil when there is a file that cannot be read
+local function read_favorites(target)
   local source = readable_source(target)
-  if not is_readable_file(source) then
-    favorites_cache[target] = {}
-    return favorites_cache[target]
-  end
+  if not is_readable_file(source) then return {} end
 
   local content = read_file(source)
-  if not content or content == "" then
-    favorites_cache[target] = {}
-    return favorites_cache[target]
-  end
+  if content == nil then return nil end
+  if content == "" then return {} end
 
   local ok_json, decoded = pcall(vim.fn.json_decode, content)
   local commands, clean = commands_of(ok_json and decoded or nil)
   if not clean then
     -- A decode failure on an existing, non-empty file is not "first run":
-    -- M.save() always rewrites the WHOLE file, so falling straight through
+    -- every write replaces the WHOLE file, so falling straight through
     -- to an empty list here means the very next favorite toggled silently
     -- replaces a corrupt favorites.json with a single-entry list -- every
     -- hand-curated favorite gone with no trace it ever existed. Back up the
     -- original bytes once so that loss stays recoverable.
-    local backup_path = require("cmdlog.core.store").backup_corrupt(source, content)
+    local backup_path = store.backup_corrupt(source, content)
     notify.error(
       ("Favorites file '%s' is corrupt; original kept at '%s'"):format(source, backup_path)
     )
   end
 
-  favorites_cache[target] = commands
-  return favorites_cache[target]
+  return commands
 end
 
---- Save given list of favorites to disk.
---- Ensures the parent directory exists and writes the file (via lib.nvim).
---- @param favorites string[]
-function M.save(favorites)
-  local target = expand_path(get_favorites_path())
-  local encoded = vim.fn.json_encode(favorites)
+---@internal
+---@param target string
+---@param list string[]
+local function remember(target, list)
+  favorites_cache[target] = { list = list, stamp = store.stamp(target), checked = uv.hrtime() }
+end
 
-  local ok, err = write_to_file(target, encoded)
-  if not ok then
-    notify.error(("Failed to write favorites to '%s': %s"):format(target, tostring(err)))
-    return
+--- Load favorites from disk (with caching, keyed by the resolved path so
+--- switching projects doesn't leak favorites between them). The file is read
+--- again once another Neovim has changed it.
+---
+--- The returned list is the live cache table, not a copy -- callers that
+--- sort or otherwise mutate it in place (rather than reading it) must
+--- `vim.deepcopy()` first, the way the picker modules already do, or they
+--- corrupt the cache for the rest of the session and for the next `M.save()`.
+--- @return string[] favorites or empty table
+function M.load()
+  -- expand_path, not vim.fn.expand (SEC-34): opts.favorites_path is a user
+  -- config value, and expand()'s backtick-span/&shell semantics do not
+  -- belong on it. Also the cache key of every write below.
+  local target = expand_path(get_favorites_path())
+
+  local cached = favorites_cache[target]
+  if cached then
+    if uv.hrtime() - cached.checked < RECHECK_NS then return cached.list end
+    if store.stamp(target) == cached.stamp then
+      cached.checked = uv.hrtime()
+      return cached.list
+    end
   end
 
-  favorites_cache[target] = favorites
+  local list = read_favorites(target)
+  if not list then return cached and cached.list or {} end
+  remember(target, list)
+  return list
+end
+
+---@internal
+--- Read, change and write the favorites file under its lock, so that what
+--- another Neovim saved in the meantime is part of the result.
+---@param change fun(favorites: string[]): string[]|nil  the new list, nil to leave the file alone
+---@return boolean ok  false when nothing was written because of a failure
+local function update(change)
+  local target = expand_path(get_favorites_path())
+  local done, err = with_lock(target, function()
+    local favs = read_favorites(target)
+    if not favs then return nil, "cannot read the file" end
+    local new = change(favs)
+    if not new then
+      remember(target, favs)
+      return true
+    end
+    local ok, werr = write_atomic(target, vim.fn.json_encode(new), { mkdirp = true })
+    if not ok then return nil, werr end
+    remember(target, new)
+    return true
+  end)
+
+  if not done then
+    notify.error(("Failed to write favorites to '%s': %s"):format(target, tostring(err)))
+    return false
+  end
+  return true
+end
+
+--- Replace the favorites on disk with the given list.
+--- @param favorites string[]
+function M.save(favorites)
+  update(function()
+    return favorites
+  end)
 end
 
 --- Toggle a command in favorites
 --- @param cmd string
 function M.toggle(cmd)
-  local favs = M.load()
+  -- What this session showed the user decides whether the toggle adds or
+  -- removes: a favorite another Neovim added since must not be removed by a
+  -- keypress that meant "add".
+  local target = expand_path(get_favorites_path())
+  local shown = favorites_cache[target] and favorites_cache[target].list or M.load()
+  local add = not vim.tbl_contains(shown, cmd)
 
-  ---@type string[]
-  local new = {}
-
-  local found_at = nil
-  for i, entry in ipairs(favs) do
-    if entry == cmd then
-      found_at = found_at or i
-    else
-      table.insert(new, entry)
+  update(function(favs)
+    local new, found_at = {}, nil
+    for i, entry in ipairs(favs) do
+      if entry == cmd then
+        found_at = found_at or i
+      else
+        new[#new + 1] = entry
+      end
     end
-  end
-
-  if not found_at then table.insert(new, cmd) end
-  last_toggle = { path = expand_path(get_favorites_path()), cmd = cmd, at = found_at }
-
-  M.save(new)
+    if add then
+      if found_at then return nil end
+      new[#new + 1] = cmd
+    elseif not found_at then
+      return nil
+    end
+    last_toggle = { path = target, cmd = cmd, at = found_at }
+    return new
+  end)
 end
 
 --- Undo the most recent M.toggle(): remove what it added, or put what it
@@ -184,20 +236,21 @@ end
 --- @return boolean ok false if there's nothing to undo (or the resolved
 ---   favorites path has since changed, e.g. a project switch)
 function M.undo_last_toggle()
-  if not last_toggle then return false end
-  if last_toggle.path ~= expand_path(get_favorites_path()) then return false end
+  local toggled = last_toggle
+  if not toggled then return false end
+  if toggled.path ~= expand_path(get_favorites_path()) then return false end
 
-  local favs = {}
-  for _, entry in ipairs(M.load()) do
-    if entry ~= last_toggle.cmd then favs[#favs + 1] = entry end
-  end
-  if last_toggle.at then
-    table.insert(favs, math.min(last_toggle.at, #favs + 1), last_toggle.cmd)
-  end
+  local ok = update(function(current)
+    local favs = {}
+    for _, entry in ipairs(current) do
+      if entry ~= toggled.cmd then favs[#favs + 1] = entry end
+    end
+    if toggled.at then table.insert(favs, math.min(toggled.at, #favs + 1), toggled.cmd) end
+    return favs
+  end)
 
-  M.save(favs)
-  last_toggle = nil
-  return true
+  if ok then last_toggle = nil end
+  return ok
 end
 
 --- Move a favorite one slot up (`offset = -1`) or down (`offset = 1`) in
@@ -207,23 +260,25 @@ end
 --- @param offset -1|1
 --- @return boolean ok
 function M.move(cmd, offset)
-  local favs = vim.deepcopy(M.load())
-
-  local idx = nil
-  for i, entry in ipairs(favs) do
-    if entry == cmd then
-      idx = i
-      break
+  local moved = false
+  local ok = update(function(favs)
+    local idx = nil
+    for i, entry in ipairs(favs) do
+      if entry == cmd then
+        idx = i
+        break
+      end
     end
-  end
-  if not idx then return false end
+    if not idx then return nil end
 
-  local target = idx + offset
-  if target < 1 or target > #favs then return false end
+    local other = idx + offset
+    if other < 1 or other > #favs then return nil end
 
-  favs[idx], favs[target] = favs[target], favs[idx]
-  M.save(favs)
-  return true
+    favs[idx], favs[other] = favs[other], favs[idx]
+    moved = true
+    return favs
+  end)
+  return ok and moved
 end
 
 --- Default export path: same directory/basename as the resolved favorites
@@ -282,25 +337,23 @@ function M.import(path)
     return false
   end
 
-  local favs = M.load()
-  local seen = {}
-  local merged = {}
-
-  for _, entry in ipairs(favs) do
-    if type(entry) == "string" and not seen[entry] then
-      seen[entry] = true
-      table.insert(merged, entry)
+  local total = 0
+  local ok = update(function(favs)
+    local seen, merged = {}, {}
+    for _, list in ipairs({ favs, decoded }) do
+      for _, entry in ipairs(list) do
+        if type(entry) == "string" and not seen[entry] then
+          seen[entry] = true
+          merged[#merged + 1] = entry
+        end
+      end
     end
-  end
-  for _, entry in ipairs(decoded) do
-    if type(entry) == "string" and not seen[entry] then
-      seen[entry] = true
-      table.insert(merged, entry)
-    end
-  end
+    total = #merged
+    return merged
+  end)
+  if not ok then return false end
 
-  M.save(merged)
-  notify.info(("Imported favorites from '%s' (%d total)"):format(target, #merged))
+  notify.info(("Imported favorites from '%s' (%d total)"):format(target, total))
   return true
 end
 

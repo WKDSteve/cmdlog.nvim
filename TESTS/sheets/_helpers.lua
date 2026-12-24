@@ -61,10 +61,12 @@ function _G.put(rel, text)
   f:close()
 end
 
----The content of a file below the sandbox, nil when it does not exist.
+---The content of a file below the sandbox, nil when it does not exist. Tracking data cmdlog
+---still holds back is written first.
 ---@param rel string
 ---@return string|nil
 function _G.get(rel)
+  require("cmdlog.core.store").flush_all()
   local f = io.open(_G.p(rel), "rb")
   if not f then return nil end
   local s = f:read("*a")
@@ -105,6 +107,8 @@ function _G.boot(opts, shell_lines)
   vim.env.SHELL = "pwsh"
   _G.put("shell_history.txt", shell_lines or {})
   vim.api.nvim_set_current_dir(_G.root)
+  -- A sheet is "idle" once no timer waits: write tracking data almost at once.
+  require("cmdlog.core.store").flush_delay_ms = 50
   require("cmdlog").setup(vim.tbl_deep_extend("force", {
     favorites_path = _G.p("data/favorites.json"),
     favorite_tags_path = _G.p("data/favorite_tags.json"),
