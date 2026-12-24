@@ -21,8 +21,9 @@ function M.setup(opts)
   if not ok then notify.error("Failed to register bindings: " .. tostring(err)) end
 
   -- Start recording ':' commands for project history, stats and error
-  -- tracking. Opt-out via `track_commands = false`.
-  if config.options.track_commands ~= false then require("cmdlog.core.tracker").setup() end
+  -- tracking. Opt-out via `track_commands = false`: the tracker then only
+  -- takes down what an earlier setup() registered.
+  require("cmdlog.core.tracker").setup()
 
   -- Optional which-key integration for the :Cmdlog subcommand keymaps.
   -- bindings.register() above already called bindings.keymaps.register(),
