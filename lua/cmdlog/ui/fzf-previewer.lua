@@ -52,6 +52,8 @@ end
 ---chained `| redir END | quit` would be Lua, and the process would never end.
 ---The redirect goes to a `tempname()` file (removed at the end), not a fixed
 ---name in the cwd.
+---Its path travels as the value of a variable: `:redir` knows no escape, so a
+---blank or a `$` in the path of the temp folder cannot be written there.
 ---@param label string  shown above the output
 ---@param expr string   already validated by preview_policy
 ---@return string
@@ -65,7 +67,7 @@ local function lua_messages(label, expr)
     "-u",
     "NONE",
     "-c",
-    "redir! > " .. vim.fn.fnameescape(out),
+    "redir! > $CMDLOG_PREVIEW_OUT",
     "-c",
     "lua " .. expr,
     "-c",
@@ -73,8 +75,9 @@ local function lua_messages(label, expr)
     "-c",
     "qa!",
   }
-  return ("echo %s; %s >/dev/null 2>&1 </dev/null; tail -n 50 %s; rm -f %s"):format(
+  return ("echo %s; env CMDLOG_PREVIEW_OUT=%s %s >/dev/null 2>&1 </dev/null; tail -n 50 %s; rm -f %s"):format(
     vim.fn.shellescape(label),
+    vim.fn.shellescape(out),
     nvim_words(argv),
     vim.fn.shellescape(out),
     vim.fn.shellescape(out)
