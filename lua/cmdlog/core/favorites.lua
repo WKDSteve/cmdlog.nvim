@@ -63,6 +63,23 @@ local function readable_source(target)
   return is_readable_file(legacy) and legacy or target
 end
 
+--- The commands in a decoded favorites file, and whether that is all it held: a list of strings.
+--- Anything else (an object, a number or `null` in the list) is valid JSON, but not this file.
+---@internal
+---@param decoded any
+---@return string[] commands, boolean clean
+local function commands_of(decoded)
+  if type(decoded) ~= "table" then return {}, false end
+  local commands, clean = {}, true
+  for key, value in pairs(decoded) do
+    if type(key) ~= "number" or type(value) ~= "string" then clean = false end
+  end
+  for _, value in ipairs(decoded) do
+    if type(value) == "string" then commands[#commands + 1] = value end
+  end
+  return commands, clean
+end
+
 ---@type table<string, string[]>
 local favorites_cache = {}
 
@@ -103,7 +120,8 @@ function M.load()
   end
 
   local ok_json, decoded = pcall(vim.fn.json_decode, content)
-  if not ok_json or type(decoded) ~= "table" then
+  local commands, clean = commands_of(ok_json and decoded or nil)
+  if not clean then
     -- A decode failure on an existing, non-empty file is not "first run":
     -- M.save() always rewrites the WHOLE file, so falling straight through
     -- to an empty list here means the very next favorite toggled silently
@@ -114,11 +132,9 @@ function M.load()
     notify.error(
       ("Favorites file '%s' is corrupt; original kept at '%s'"):format(source, backup_path)
     )
-    favorites_cache[target] = {}
-    return favorites_cache[target]
   end
 
-  favorites_cache[target] = decoded
+  favorites_cache[target] = commands
   return favorites_cache[target]
 end
 
