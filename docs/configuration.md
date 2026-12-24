@@ -34,7 +34,7 @@ reported once via `vim.notify` and again by `:checkhealth cmdlog`.
 | `shell_history_path` | `"default"` | Auto-detect the shell's history file, or a path |
 | `shell_history` | `{}` | `{ parse, matches }` escape hatch for an unknown format |
 | `track_commands` | `true` | Record `:` commands at all (gates the three stores above) |
-| `redact_patterns` | `{ "password", "secret", "token", "Bearer", "api[-_]?key" }` | Never recorded |
+| `redact_patterns` | `{ "password", "secret", "token", "bearer", "api[-_]?key" }` | Never recorded |
 | `extra_files` | `{ history = {}, all = {} }` | Your own plain-text history files |
 | `project_scoped` | `{ enabled = false }` | One favorites file per Git project |
 | `mappings` | see below | In-picker keys (Telescope only) |
@@ -132,12 +132,13 @@ favorites are unaffected unless you opt in.
 
 Lua patterns (`string.find`, same shape as `risky_patterns`) checked in
 `core/tracker.lua` before anything is written: a `:` command matching any
-pattern is never recorded to project history, usage stats, or the error
+pattern, as typed or in lower case (`GITHUB_TOKEN=` matches `token`), is never
+recorded to project history, usage stats, or the error
 log. This matters because those stores are plaintext JSON under
 `stdpath("data")`, and e.g. `:!curl -H "Authorization: Bearer …"` would
 otherwise persist the token there forever.
 
-Default: `{ "password", "secret", "token", "Bearer", "api[-_]?key" }`. Set
+Default: `{ "password", "secret", "token", "bearer", "api[-_]?key" }`. Set
 to `false` (or `{}`) to disable.
 
 ### `extra_files`

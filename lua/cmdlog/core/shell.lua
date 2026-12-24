@@ -288,6 +288,8 @@ end
 ---@class Cmdlog.ShellFormat
 ---@field parse_line fun(line: string): string|nil  The command a raw history line holds, if any
 ---@field matches fun(line: string, cmd: string): boolean  Whether a raw line parses to `cmd`
+---@field continues? fun(line: string, prev: string): boolean  Whether `line` is more of the entry `prev` belongs to
+---@field stamp? string  Pattern of a line that dates the entry below it
 
 ---@internal
 ---fish stores the command JSON-escaped; unescape it, keeping the raw text when
@@ -326,6 +328,10 @@ local SHELLS = {
     matches = function(line, cmd)
       return line:match(";%s*(.*)") == cmd
     end,
+    -- a line break inside a command is written as backslash, newline
+    continues = function(_, prev)
+      return prev:sub(-1) == "\\"
+    end,
   },
   -- plain lines, or with timestamps commented (#1609459200)
   bash = {
@@ -333,6 +339,7 @@ local SHELLS = {
       if line ~= "" and not line:match("^#%d+") then return line end
     end,
     matches = PLAIN.matches,
+    stamp = "^#%d+$",
   },
   -- fish YAML-ish entries: - cmd: '...'
   fish = {
@@ -344,6 +351,10 @@ local SHELLS = {
       local raw = line:match("^%s*%- cmd:%s*(.*)")
       if not raw then return false end
       return fish_decode(raw) == cmd
+    end,
+    -- `  when: …` and `  paths:` belong to the `- cmd:` above them
+    continues = function(line)
+      return line:match("^%s") ~= nil and not line:match("^%s*%- cmd:")
     end,
   },
   nu = PLAIN,
@@ -475,12 +486,31 @@ function M.delete_entry(cmd, opts, on_done)
     local ok, lines = pcall(vim.fn.readfile, path)
     if not ok or not lines then return nil, "could not read " .. path end
 
+    -- An entry can be more than the line its command is on. Whatever belongs
+    -- to a removed line goes with it: left behind, a fish `when:` would date
+    -- the entry above, and the rest of a multi-line zsh command would become
+    -- a command of its own. Not for a user format, which only `matches` knows.
+    local fmt = not M.custom_matcher() and SHELLS[shell] or PLAIN
     local kept = {}
     local removed = 0
-    for _, line in ipairs(lines) do
+    local dropping = false
+    for i, line in ipairs(lines) do
       if line_matches_command(shell, line, cmd) then
         removed = removed + 1
-      else
+        dropping = true
+        -- The date line only when it dates nothing else: bash keeps a
+        -- multi-line command as several lines below one date.
+        local following = lines[i + 1]
+        if
+          fmt.stamp
+          and kept[#kept]
+          and kept[#kept]:match(fmt.stamp)
+          and (not following or following:match(fmt.stamp))
+        then
+          kept[#kept] = nil
+        end
+      elseif not (dropping and fmt.continues and fmt.continues(line, lines[i - 1])) then
+        dropping = false
         table.insert(kept, line)
       end
     end

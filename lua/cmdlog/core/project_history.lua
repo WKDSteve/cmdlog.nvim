@@ -53,7 +53,8 @@ end
 
 -- Generous headroom over any real project/command-history size; a corrupt
 -- or hand-edited project_history.json with more than this is rejected
--- outright, not silently truncated.
+-- outright, not silently truncated. `M.record` drops the oldest command of a
+-- project that is full, so a file this module wrote never exceeds it.
 local MAX_ROOTS = 20000
 local MAX_COMMANDS_PER_ROOT = 20000
 
@@ -106,6 +107,9 @@ function M.record(cmd, root)
   local data = load()
   data[root] = data[root] or {}
   table.insert(data[root], cmd)
+  while #data[root] > MAX_COMMANDS_PER_ROOT do
+    table.remove(data[root], 1)
+  end
 
   cache = data
   store.save_json(config.options.project_history_path, data)

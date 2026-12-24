@@ -21,7 +21,8 @@ local DEFAULTS = {
   track_commands = true,
 
   -- Commands matching any of these Lua patterns (`string.find`, same as
-  -- `risky_patterns`) are never recorded by `core/tracker.lua` -- not to
+  -- `risky_patterns`, but also tried on the lower-cased command, so a
+  -- lower-case pattern matches in any case) are never recorded by `core/tracker.lua` -- not to
   -- project history, not to stats, not to the error log. Security feature:
   -- those files live in plaintext under stdpath("data"), and e.g.
   -- `:!curl -H "Authorization: Bearer …"` would otherwise persist the
@@ -30,7 +31,7 @@ local DEFAULTS = {
     "password",
     "secret",
     "token",
-    "Bearer",
+    "bearer",
     "api[-_]?key",
   },
 

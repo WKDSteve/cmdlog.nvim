@@ -24,7 +24,7 @@ doesn't blend in with everything else in your history. Telescope only.
 ## Privacy filter (`redact_patterns`)
 
 Commands matching a configurable list of Lua patterns (`password`,
-`secret`, `token`, `Bearer`, `api[-_]?key` by default) are never
+`secret`, `token`, `bearer`, `api[-_]?key` by default) are never
 recorded to project history, usage stats, or the error log — those
 stores are plaintext JSON under `stdpath("data")`, and something like
 `:!curl -H "Authorization: Bearer …"` would otherwise persist the token

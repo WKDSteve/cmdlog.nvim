@@ -11,7 +11,8 @@ local cache = nil
 
 -- Generous headroom over any real command-history size; a corrupt or
 -- hand-edited stats.json with more entries than this is rejected outright,
--- not silently truncated.
+-- not silently truncated. `M.record` makes room for a new command, so a file
+-- this module wrote never exceeds it.
 local MAX_ENTRIES = 20000
 
 ---@internal
@@ -51,12 +52,28 @@ local function load()
   return cache
 end
 
+---@internal
+--- Drop the least recently used commands until one more fits.
+---@param data table<string, { count: integer, last_used: integer }>
+local function make_room(data)
+  local excess = vim.tbl_count(data) - MAX_ENTRIES + 1
+  if excess <= 0 then return end
+  local cmds = vim.tbl_keys(data)
+  table.sort(cmds, function(a, b)
+    return data[a].last_used < data[b].last_used
+  end)
+  for i = 1, excess do
+    data[cmds[i]] = nil
+  end
+end
+
 --- Record one execution of `cmd`, bumping its count and last_used timestamp.
 ---@param cmd string
 function M.record(cmd)
   if not cmd or cmd == "" then return end
 
   local data = load()
+  if not data[cmd] then make_room(data) end
   local entry = data[cmd] or { count = 0, last_used = 0 }
   entry.count = entry.count + 1
   entry.last_used = os.time()

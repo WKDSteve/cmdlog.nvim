@@ -1179,6 +1179,109 @@ do
   vim.fn.delete(tmp)
 end
 
+-- ── core.favorites: the default file of v1.x ─────────────────────────────────
+do
+  local config = require("cmdlog.config")
+  local defaults = require("cmdlog.config.DEFAULTS")
+  local original = defaults.favorites_path
+  local base = vim.fn.tempname() .. "-cmdlog-data"
+  vim.fn.mkdir(base .. "/nvim-cmdlog", "p")
+  vim.fn.writefile({ '["old one","old two"]' }, base .. "/nvim-cmdlog/favorites.json")
+  defaults.favorites_path = base .. "/cmdlog/favorites.json"
+  config.options.favorites_path = defaults.favorites_path
+  config.options.project_scoped = { enabled = false }
+
+  local function fresh()
+    package.loaded["cmdlog.core.favorites"] = nil
+    return require("cmdlog.core.favorites")
+  end
+  check(
+    "favorites.load: reads the v1.x default file while there is no new one",
+    vim.deep_equal(fresh().load(), { "old one", "old two" })
+  )
+  local favorites = fresh()
+  favorites.toggle("old one")
+  check(
+    "favorites.save: writes the new file and leaves the old one alone",
+    vim.deep_equal(fresh().load(), { "old two" })
+      and vim.fn.readfile(base .. "/nvim-cmdlog/favorites.json")[1] == '["old one","old two"]'
+  )
+  favorites = fresh()
+  favorites.toggle("old two")
+  check("favorites.load: an emptied list stays empty", #fresh().load() == 0)
+  config.options.favorites_path = base .. "/own.json"
+  check("favorites.load: a configured path does not fall back", #fresh().load() == 0)
+
+  defaults.favorites_path = original
+  config.options.favorites_path = original
+  vim.fn.delete(base, "rf")
+end
+
+-- ── stores: a full file makes room instead of being thrown away ──────────────
+do
+  local config = require("cmdlog.config")
+  local base = vim.fn.tempname() .. "-cmdlog-full"
+  vim.fn.mkdir(base, "p")
+  local LIMIT = 20000
+
+  ---@param module string
+  ---@param option string
+  ---@param data table  a file at the limit
+  ---@param record fun(m: table)
+  ---@return table data  what a new session finds on disk after one more command
+  local function one_more(module, option, data, record)
+    local saved = config.options[option]
+    local path = base .. "/" .. option .. ".json"
+    config.options[option] = path
+    vim.fn.writefile({ vim.fn.json_encode(data) }, path)
+    package.loaded[module] = nil
+    record(require(module))
+    package.loaded[module] = nil
+    config.options[option] = saved
+    return vim.fn.json_decode(vim.fn.readfile(path))
+  end
+
+  local cmds, stats, errors = {}, {}, {}
+  for i = 1, LIMIT do
+    cmds[i] = "c" .. i
+    stats["c" .. i] = { count = 1, last_used = i }
+    errors["c" .. i] = "E1"
+  end
+
+  local ph = one_more(
+    "cmdlog.core.project_history",
+    "project_history_path",
+    { r = cmds },
+    function(m)
+      m.record("new", "r")
+    end
+  )
+  check(
+    "project_history.record: a full project drops its oldest command",
+    #ph.r == LIMIT and ph.r[1] == "c2" and ph.r[LIMIT] == "new",
+    tostring(#ph.r)
+  )
+
+  local st = one_more("cmdlog.core.stats", "stats_path", stats, function(m)
+    m.record("new")
+  end)
+  check(
+    "stats.record: a full file drops the least recently used command",
+    vim.tbl_count(st) == LIMIT and st.c1 == nil and st.c2 ~= nil and st.new ~= nil,
+    tostring(vim.tbl_count(st))
+  )
+
+  local er = one_more("cmdlog.core.errors", "errors_path", errors, function(m)
+    m.record("new", "E2")
+  end)
+  check(
+    "errors.record: a full file makes room for a new command",
+    vim.tbl_count(er) == LIMIT and er.new == "E2",
+    tostring(vim.tbl_count(er))
+  )
+  vim.fn.delete(base, "rf")
+end
+
 -- ── core.favorites: load / save / toggle ─────────────────────────────────────
 do
   local config = require("cmdlog.config")
@@ -1745,6 +1848,54 @@ do
       delete_and_read("/bin/bash", { "git status", "ls -la" }, "git status", "bash")
     check("delete_entry: bash -- deletes the matching plain line", result.ok == true)
     check("delete_entry: bash -- keeps the other line", vim.deep_equal(remaining, { "ls -la" }))
+  end
+
+  -- an entry goes with every line that belongs to it
+  for _, case in ipairs({
+    {
+      "/bin/fish",
+      "fish: when and paths",
+      {
+        "- cmd: a",
+        "  when: 1",
+        "- cmd: b",
+        "  when: 2",
+        "  paths:",
+        "    - x",
+        "- cmd: c",
+        "  when: 3",
+      },
+      { "- cmd: a", "  when: 1", "- cmd: c", "  when: 3" },
+      "b",
+    },
+    {
+      "/bin/zsh",
+      "zsh: the rest of a multi-line command",
+      { ": 1:0;a", ": 2:0;for i in 1; do\\", "echo $i\\", "done", ": 3:0;c" },
+      { ": 1:0;a", ": 3:0;c" },
+      "for i in 1; do\\",
+    },
+    {
+      "/bin/bash",
+      "bash: its date",
+      { "#1", "a", "#2", "b", "#3", "c" },
+      { "#1", "a", "#3", "c" },
+      "b",
+    },
+    {
+      "/bin/bash",
+      "bash: not the date of the lines that stay",
+      { "#1", "a", "#2", "b", "b2" },
+      { "#1", "a", "#2", "b2" },
+      "b",
+    },
+  }) do
+    local result, remaining = delete_and_read(case[1], case[3], case[5], "entry")
+    check(
+      "delete_entry: a whole entry -- " .. case[2],
+      result.ok == true and vim.deep_equal(remaining, case[4]),
+      vim.inspect(remaining)
+    )
   end
 
   do
@@ -2513,6 +2664,22 @@ do
     #recorded == 0,
     vim.inspect(recorded)
   )
+
+  -- The default list has to catch a secret in an environment variable, too.
+  config.options.redact_patterns = require("cmdlog.config.DEFAULTS").redact_patterns
+  for _, cmd in ipairs({
+    "let g:x = 'GITHUB_TOKEN=abc'",
+    "let g:x = 'API_KEY=abc'",
+    "let g:x = 'authorization: bearer abc'",
+    "let g:x = 'Authorization: Bearer abc'",
+  }) do
+    fire(cmd)
+    check(
+      "tracker: the default redact_patterns match in any case: " .. cmd,
+      #recorded == 0,
+      vim.inspect(recorded)
+    )
+  end
 
   -- A malformed user pattern must not crash the tracker (is_redacted's own
   -- pcall), and SEC-45's safe failure mode applies: a pattern that cannot

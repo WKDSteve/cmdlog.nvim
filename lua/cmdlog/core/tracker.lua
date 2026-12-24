@@ -15,6 +15,10 @@ local augroup = nil
 --- Whether `cmd` matches any of `redact_patterns` and must therefore never
 --- reach project history, stats or the error log. See DEFAULTS.lua for why
 --- this exists: those stores are plaintext JSON under stdpath("data").
+---
+--- Each pattern is tried on the command as typed and on its lower-case form:
+--- secrets sit in environment variables more often than not, and
+--- `:!GITHUB_TOKEN=… gh …` does not contain "token".
 ---@internal
 ---@param cmd string
 ---@return boolean
@@ -28,8 +32,11 @@ local function is_redacted(cmd)
   if patterns == false then return false end
   if type(patterns) ~= "table" then return true end
 
+  local lowered = cmd:lower()
   for _, pattern in ipairs(patterns) do
-    local ok, matched = pcall(string.find, cmd, pattern)
+    local ok, matched = pcall(function()
+      return cmd:find(pattern) or lowered:find(pattern)
+    end)
     -- Same reasoning per-pattern: a malformed entry that cannot be
     -- evaluated must not be read as "no match".
     if not ok or matched then return true end

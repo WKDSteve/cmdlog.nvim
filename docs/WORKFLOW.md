@@ -101,7 +101,7 @@ JSON came from `export` or was hand-written.
 
 ## The trap: `redact_patterns` protects cmdlog's own storage, not your shell
 
-`opts.redact_patterns` (`password`, `secret`, `token`, `Bearer`,
+`opts.redact_patterns` (`password`, `secret`, `token`, `bearer`,
 `api[-_]?key` by default) stops a matching `:` command from being
 written to project history, stats, or the error log — all three are
 plaintext JSON under `stdpath("data")`. It does **not** touch Neovim's

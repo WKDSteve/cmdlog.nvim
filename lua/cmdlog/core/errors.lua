@@ -15,7 +15,8 @@ local cache = nil
 
 -- Generous headroom over any real command-history size; a corrupt or
 -- hand-edited errors.json with more entries than this is rejected outright,
--- not silently truncated.
+-- not silently truncated. `M.record` makes room for a new command, so a file
+-- this module wrote never exceeds it.
 local MAX_ENTRIES = 20000
 
 ---@internal
@@ -59,6 +60,10 @@ function M.record(cmd, errmsg)
   if not cmd or cmd == "" then return end
 
   local data = load()
+  -- Entries carry no age, so any of them makes room for a new one.
+  while not data[cmd] and vim.tbl_count(data) >= MAX_ENTRIES do
+    data[next(data)] = nil
+  end
   data[cmd] = errmsg
   cache = data
   store.save_json(config.options.errors_path, data)

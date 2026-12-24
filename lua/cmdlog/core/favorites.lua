@@ -47,6 +47,22 @@ local function get_favorites_path()
   return opts.favorites_path
 end
 
+--- The file to read favorites from: `target`, or the default file of v1.x
+--- (`stdpath("data")/nvim-cmdlog/favorites.json`) while the default file of
+--- today does not exist yet. Without it, updating looked like losing every
+--- favorite. Only read: the next save writes `target`, and from then on the
+--- old file is ignored.
+---@internal
+---@param target string  the expanded favorites path
+---@return string
+local function readable_source(target)
+  if is_readable_file(target) then return target end
+  local default = expand_path(require("cmdlog.config.DEFAULTS").favorites_path)
+  if target ~= default then return target end
+  local legacy = vim.fn.fnamemodify(default, ":h:h") .. "/nvim-cmdlog/favorites.json"
+  return is_readable_file(legacy) and legacy or target
+end
+
 ---@type table<string, string[]>
 local favorites_cache = {}
 
@@ -74,12 +90,13 @@ function M.load()
 
   if favorites_cache[target] then return favorites_cache[target] end
 
-  if not is_readable_file(target) then
+  local source = readable_source(target)
+  if not is_readable_file(source) then
     favorites_cache[target] = {}
     return favorites_cache[target]
   end
 
-  local content = read_file(target)
+  local content = read_file(source)
   if not content or content == "" then
     favorites_cache[target] = {}
     return favorites_cache[target]
@@ -93,9 +110,9 @@ function M.load()
     -- replaces a corrupt favorites.json with a single-entry list -- every
     -- hand-curated favorite gone with no trace it ever existed. Back up the
     -- original bytes once so that loss stays recoverable.
-    local backup_path = require("cmdlog.core.store").backup_corrupt(target, content)
+    local backup_path = require("cmdlog.core.store").backup_corrupt(source, content)
     notify.error(
-      ("Favorites file '%s' is corrupt; original kept at '%s'"):format(target, backup_path)
+      ("Favorites file '%s' is corrupt; original kept at '%s'"):format(source, backup_path)
     )
     favorites_cache[target] = {}
     return favorites_cache[target]

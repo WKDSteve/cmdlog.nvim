@@ -91,7 +91,7 @@ redact_patterns      Lua patterns (string.find, like risky_patterns).
                      by track_commands -- not to project history, stats,
                      or the error log. Security feature: those files are
                      plaintext under stdpath("data").
-                     Default: { "password", "secret", "token", "Bearer",
+                     Default: { "password", "secret", "token", "bearer",
                      "api[-_]?key" }. Set to false/{} to disable.
 
 extra_files          { history = {...}, all = {...} } lists of extra
@@ -386,7 +386,7 @@ matching any pattern is never recorded to project history, usage stats,
 or the error log. Those files are plaintext JSON under stdpath("data"),
 so this matters for e.g. `:!curl -H "Authorization: Bearer ..."`.
 
-Default patterns: "password", "secret", "token", "Bearer", "api[-_]?key".
+Default patterns: "password", "secret", "token", "bearer", "api[-_]?key".
 Set `redact_patterns = false` (or `{}`) to disable.
 
 ==============================================================================

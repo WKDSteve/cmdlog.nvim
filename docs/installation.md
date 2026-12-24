@@ -22,6 +22,31 @@ have to make while installing: which picker backend to pull in.
 Install the backend you configure, not both. `:checkhealth cmdlog` reports a
 missing one as an error.
 
+## Upgrading from 1.x
+
+- **lib.nvim is required**, plenary.nvim no longer is (telescope.nvim still
+  needs it).
+- The flat commands are gone; everything is a subcommand of `:Cmdlog`:
+
+  | 1.x | now |
+  | --- | --- |
+  | `:Cmdlog` | `:Cmdlog` |
+  | `:CmdlogFull` | `:Cmdlog full` |
+  | `:CmdlogNvim` | `:Cmdlog nvim` |
+  | `:CmdlogNvimFull` | `:Cmdlog nvim-full` |
+  | `:CmdlogShell` | `:Cmdlog shell` |
+  | `:CmdlogShellFull` | `:Cmdlog shell-full` |
+  | `:CmdlogFavorites` | `:Cmdlog favorites` |
+
+- `favorites_path` now defaults to `stdpath("data")/cmdlog/favorites.json`. A
+  favorites file at the old default (`nvim-cmdlog/favorites.json`) is read as
+  long as the new one does not exist, and never changed.
+- Every `:` command is recorded for `:Cmdlog project` and `:Cmdlog stats`, in
+  plain text below `stdpath("data")`. `track_commands = false` turns that off,
+  `redact_patterns` keeps single commands out.
+- Previews no longer run the command under the cursor unless
+  `preview_execute = true`.
+
 ## Which backend
 
 `telescope` is the default and has the fuller feature set: previews, risky-
