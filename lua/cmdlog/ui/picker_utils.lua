@@ -92,12 +92,14 @@ local function make_entry_maker(favs, opts)
       value = entry,
       ordinal = entry,
       display = function(e)
-        local text = marker .. e.value .. suffix
+        -- one row, one buffer line: a line break in an entry is shown as a sign
+        local command = (e.value:gsub("\n", "⏎"))
+        local text = marker .. command .. suffix
         -- A previously-failed command wins the colour: it is the more
         -- specific statement about this exact command.
-        if is_bad then return text, { { { 0, #marker + #e.value }, "ErrorMsg" } } end
+        if is_bad then return text, { { { 0, #marker + #command }, "ErrorMsg" } } end
         if risky.is_risky(e.value) then
-          return text, { { { 0, #marker + #e.value }, "CmdlogRiskyCommand" } }
+          return text, { { { 0, #marker + #command }, "CmdlogRiskyCommand" } }
         end
         return text
       end,
