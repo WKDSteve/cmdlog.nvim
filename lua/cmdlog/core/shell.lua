@@ -73,9 +73,7 @@ end
 --- Utility: check whether a file exists (string path). Uses fs_stat for a
 --- robust cross-platform check.
 ---
---- `vim.uv` only exists from Neovim 0.10; the plugin promises 0.9 in its
---- badge, its README and `health.lua`'s own version check, and this was the
---- single call that broke that promise.
+--- `vim.uv` only exists from Neovim 0.10; `vim.loop` is its name before that.
 ---@internal
 ---@param path string
 ---@return boolean

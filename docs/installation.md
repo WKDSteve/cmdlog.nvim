@@ -5,7 +5,7 @@ have to make while installing: which picker backend to pull in.
 
 ## Requirements
 
-- Neovim **0.9+**
+- Neovim **0.11+**
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim) — **required**. The
   `:Cmdlog` command tree is built on `lib.nvim.bindings.usercmd.composer`,
   the cross-platform fs/notify/job helpers and the delete-confirmation dialog
