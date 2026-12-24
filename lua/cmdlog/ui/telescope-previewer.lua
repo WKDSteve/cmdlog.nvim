@@ -20,7 +20,12 @@ local M = {}
 ---@param lines string[]
 local function render(bufnr, lines)
   if not vim.api.nvim_buf_is_valid(bufnr) then return end
-  vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
+  -- an entry (and so a line quoting it) can hold line breaks, which a buffer line cannot
+  local flat = {}
+  for _, line in ipairs(lines) do
+    vim.list_extend(flat, vim.split(line, "\n", { plain = true }))
+  end
+  vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, flat)
 end
 
 ---@internal
