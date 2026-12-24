@@ -74,12 +74,15 @@ function _G.get(rel)
   return s
 end
 
----The decoded JSON of a file below the sandbox, nil when it does not exist.
+---The decoded JSON of a file below the sandbox, nil when it does not exist or is no valid JSON (yet): a wait ends at
+---the first error, so this must not raise while the file still holds the corrupt text.
 ---@param rel string
 ---@return any
 function _G.json(rel)
   local s = _G.get(rel)
-  return s and vim.json.decode(s) or nil
+  if not s then return nil end
+  local ok, value = pcall(vim.json.decode, s)
+  return ok and value or nil
 end
 
 ---The lines of a file below the sandbox.
