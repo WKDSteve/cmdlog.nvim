@@ -46,12 +46,13 @@ local function is_redacted(cmd)
 end
 
 --- Start tracking ':' commands. Safe to call multiple times (re-creates
---- the augroup, clearing any previous autocmd).
+--- the augroup, clearing any previous autocmd). With `track_commands = false`
+--- it only clears, so a later `setup()` can switch tracking off.
 ---@return nil
 function M.setup()
-  if not config.options.track_commands then return end
-
   augroup = autocmd.group("cmdlog_tracker", true)
+
+  if not config.options.track_commands then return end
 
   autocmd.create("CmdlineLeave", function()
     if vim.fn.getcmdtype() ~= ":" then return end
