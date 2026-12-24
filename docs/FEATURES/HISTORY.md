@@ -34,12 +34,16 @@ history, with per-shell path detection:
 - `csh` — `~/.history`
 - `pwsh` — `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`
 
+A command written over several lines (zsh: `\` at the line end, PSReadLine: a
+backtick) is listed by its first line and deleted with all of them. zsh history
+is read with and without `EXTENDED_HISTORY`.
+
 `opts.shell_history_path` overrides auto-detection with a custom path. It also
 stands in for auto-detection when that finds nothing — common on Windows,
 where `$SHELL` is unset and none of the probed defaults may exist. Without a
 known `$SHELL` the configured file's format follows its name (`.zsh_history`,
-`.bash_history`, `fish_history`), any other name is read as one command per
-line; `shell_history.parse` gets that shell as its `shell` argument, or `""`.
+`.bash_history`, `fish_history`, `ConsoleHost_history.txt`), any other name is
+read as one command per line; `shell_history.parse` gets that shell as its `shell` argument, or `""`.
 
 - **Module:** `cmdlog/core/shell.lua`
 - **Config:** `opts.shell_history_path` (default `"default"`, i.e. auto-detect),

@@ -102,6 +102,7 @@ local format_by_file_name = {
   [".zsh_history"] = "zsh",
   [".bash_history"] = "bash",
   ["fish_history"] = "fish",
+  ["ConsoleHost_history.txt"] = "powershell",
 }
 
 --- Returns the detected shell name (one of supported_shells keys) or empty string if none.
@@ -218,7 +219,8 @@ end
 --- rewritten in; `""` means one command per line (PLAIN).
 ---
 --- A supported `SHELL` decides. Without one, a configured `shell_history_path`
---- goes by its file name (`.zsh_history`, `.bash_history`, `fish_history`) and
+--- goes by its file name (`.zsh_history`, `.bash_history`, `fish_history`,
+--- `ConsoleHost_history.txt`) and
 --- is otherwise PLAIN: probing the default histories would pick the format of
 --- whichever shell happens to have one in the home (zsh before bash), not that
 --- of the file the user pointed at. Only a detected default path takes the
@@ -305,7 +307,7 @@ end
 --- One command per line with no extra syntax: what every plain-text history
 --- format degrades to. Better a picker with slightly noisy entries than an
 --- empty one, so this is also the fallback for an unknown or undetected shell
---- (nushell and PSReadLine are exactly this).
+--- (nushell is exactly this).
 ---@type Cmdlog.ShellFormat
 local PLAIN = {
   parse_line = function(line)
@@ -386,7 +388,14 @@ local SHELLS = {
     end,
   },
   nu = PLAIN,
-  powershell = PLAIN,
+  -- PSReadLine ends every line of a multi-line command but the last in a backtick
+  powershell = {
+    parse_line = PLAIN.parse_line,
+    matches = PLAIN.matches,
+    continues = function(_, prev)
+      return prev:sub(-1) == "`"
+    end,
+  },
 }
 SHELLS.ksh = SHELLS.bash
 SHELLS.csh = SHELLS.bash
