@@ -43,6 +43,16 @@ local function is_section_marker(entry)
   return entry.__cmdlog_section ~= nil
 end
 
+--- Put `cmd` on a new `:` command line, for the user to look at and run. Control characters are
+--- typed after CTRL-V, which inserts them: fed as they are, the CR or line break an entry can hold
+--- would press Enter and run it (SEC-50: recalling reads, it does not run).
+---@param cmd string
+---@return nil
+function M.feed_cmdline(cmd)
+  vim.fn.feedkeys(":" .. cmd:gsub("%c", "\22%0"), "n")
+end
+
+---@internal
 --- Builds the Telescope entry_maker: favorite/known-bad marker, optional
 --- label suffix, and risky-command highlighting.
 ---@internal
@@ -188,7 +198,7 @@ function M.open_picker(entries, favs, opts)
         -- auto-exec (SEC-50: a preview -- and a picker's default action --
         -- reads, it does not run).
         ["default"] = function(selected)
-          if selected[1] then vim.fn.feedkeys(":" .. selected[1], "n") end
+          if selected[1] then M.feed_cmdline(selected[1]) end
         end,
       },
     })

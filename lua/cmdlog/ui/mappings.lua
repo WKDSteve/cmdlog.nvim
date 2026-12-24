@@ -85,7 +85,7 @@ return function(refresh_fn, delete_fn, opts)
         actions.close(prompt_bufnr)
         if selected and selected.value then
           -- Feed the selected command back into the command-line
-          vim.fn.feedkeys(":" .. selected.value, "n")
+          require("cmdlog.ui.picker_utils").feed_cmdline(selected.value)
         end
       end)
     end
