@@ -25,8 +25,12 @@ return function(H)
   }
   package.loaded["telescope.actions"] = { close = function() end }
   package.loaded["telescope.actions.state"] = {
-    get_selected_entry = function()
-      return { value = entry }
+    get_current_picker = function()
+      return {
+        get_selection = function()
+          return { value = entry }
+        end,
+      }
     end,
   }
   config.options.picker = "fzf"
