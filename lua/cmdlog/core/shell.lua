@@ -86,13 +86,14 @@ local function file_exists(path)
   return stat ~= nil and stat.type == "file"
 end
 
---- The supported shell `SHELL` names (its basename, e.g. /bin/zsh -> zsh), or nil when it is unset or unknown.
+--- The supported shell `SHELL` names (its basename, e.g. /bin/zsh -> zsh, on Windows without the `.exe`), or nil
+--- when it is unset or unknown.
 ---@internal
 ---@return string|nil
 local function shell_from_env()
   local shell_env = vim.env.SHELL or ""
   if shell_env == "" then return nil end
-  local basename = (shell_env:match("([^/\\]+)$") or shell_env):lower()
+  local basename = (shell_env:match("([^/\\]+)$") or shell_env):lower():gsub("%.exe$", "")
   return supported_shells[basename]
 end
 
