@@ -24,10 +24,10 @@ function M.check()
 
   start("cmdlog.nvim")
 
-  if vim.fn.has("nvim-0.9") == 1 then
-    ok("Neovim version >= 0.9")
+  if vim.fn.has("nvim-0.11") == 1 then
+    ok("Neovim version >= 0.11")
   else
-    warn("Neovim < 0.9 detected — cmdlog.nvim targets 0.9+", { "Upgrade Neovim to 0.9+" })
+    warn("Neovim < 0.11 detected — cmdlog.nvim targets 0.11+", { "Upgrade Neovim to 0.11+" })
   end
 
   if has_module("lib.nvim.fs.is_dir") then
