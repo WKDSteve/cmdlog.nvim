@@ -1,8 +1,8 @@
 -- Live check: `<C-x>` on a `:` entry, on a line of the shell history file with its question, and on several
 -- marked entries (task cmdlog.nvim/testblatt-bindings-checkliste; section 6 of
 -- ALL/manual-test-checklists/cmdlog.md). The history file is a throwaway one in the format of a PSReadLine file
--- on Windows, CRLF included. The dialog's hotkeys ignore the first moments of a question nobody asked for, so
--- the steps answer with <CR> and the arrow keys, which do not wait.
+-- on Windows, CRLF included. The dialog takes no answer in its first half second (`ASK_HOTKEY_GRACE_MS` of
+-- lib.nvim's kit.confirm; <Esc> cancels at once), so the steps wait for `_G.asked()` before they answer.
 local KEPT =
   [[_G.same(_G.lines("shell_history.txt"), { "dir /b", "git status", "dir /b", "ls -la" })]]
 
@@ -13,7 +13,7 @@ local function open_on_dir()
     { input = "dir" },
     { wait = [[_G.sel() == "dir /b"]] },
     { input = "<C-x>" },
-    { wait = "_G.dialog()", note = "a question before a file is rewritten" },
+    { wait = "_G.asked()", note = "a question before a file is rewritten" },
   }
 end
 
@@ -26,8 +26,16 @@ local steps = {
     _G.dialog = function()
       for _, win in ipairs(vim.api.nvim_list_wins()) do
         local text = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), "\n")
-        if vim.api.nvim_win_get_config(win).relative ~= "" and text:find("[ No ]", 1, true) then return text end
+        if vim.api.nvim_win_get_config(win).relative ~= "" and text:find("[ No ]", 1, true) then return text, win end
       end
+    end
+    -- the question is there and takes an answer; counted per window, each question is a new one
+    local seen = {}
+    _G.asked = function()
+      local text, win = _G.dialog()
+      if not text then return false end
+      seen[win] = seen[win] or vim.uv.hrtime()
+      return (vim.uv.hrtime() - seen[win]) / 1e6 > 600
     end]],
     note = "`:` entries and a shell history with one command twice",
   },
@@ -51,7 +59,7 @@ local steps = {
   { input = "<C-Space>" },
   { wait = "#_G.P():get_multi_selection() == 2", note = "and moves on to the next entry" },
   { input = "<C-x>" },
-  { wait = "_G.dialog()", note = "a batch is confirmed as a whole" },
+  { wait = "_G.asked()", note = "a batch is confirmed as a whole" },
   { expect = [[_G.dialog():find("Delete 2 selected entries", 1, true) ~= nil]] },
   { input = "<CR>" },
   { wait = "not _G.dialog()", note = "No has the focus" },
@@ -65,7 +73,7 @@ local steps = {
   { input = "<C-Space>" },
   { wait = "#_G.P():get_multi_selection() == 2" },
   { input = "<C-x>" },
-  { wait = "_G.dialog()" },
+  { wait = "_G.asked()" },
   { input = "<Right><CR>", note = "Yes, delete" },
   {
     wait = [[_G.same(_G.marks(), { "let g:mark1 = 1" })]],
