@@ -60,7 +60,7 @@ return {
       -- the steps that depend on the platform: the windows and macOS legs run only these
       platform = { "suite", "conformance" },
       -- `testing ci land`: a check branch ci/** runs the hosted legs, main moves to a commit only once it is green there
-      land = true,
+      land = { mac_later = true },
       -- telescope.nvim and plenary.nvim are in `deps` (on the runtimepath of the specs); naming them here makes the
       -- generator check them out from these pinned commits instead of a WKDSteve repository at ci-verified.
       checkouts = {
