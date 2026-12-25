@@ -10,7 +10,7 @@ persisted to JSON and shown first/together in the favorites picker and
 the combined pickers (marked with a `★`).
 
 - **Module:** `cmdlog/core/favorites.lua` (`M.toggle`, `M.load`, `M.save`)
-- **Config:** `opts.favorites_path` (default `~/.local/share/cmdlog/favorites.json`)
+- **Config:** `opts.favorites_path` (default `stdpath("data")/cmdlog/favorites.json`)
 - **Usercmds:** `:Cmdlog favorites`
 - **Keymaps:** `mappings.toggle_favorite` (default `<Tab>`) — see [../BINDINGS.md#keymaps](../BINDINGS.md#picker-keymaps)
 

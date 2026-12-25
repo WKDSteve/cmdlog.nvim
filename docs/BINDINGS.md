@@ -45,9 +45,9 @@ Implemented in [`lua/cmdlog/ui/mappings.lua`](../lua/cmdlog/ui/mappings.lua)
 and applied inside every picker (Telescope insert mode). All are
 user-configurable via `setup({ mappings = { ... } })` — see
 [configuration.md](./configuration.md). Set a value to `false` to disable it, or
-`mappings.enabled = false` to disable all of them at once. A legend of
-the active ones (generated from `config.options.mappings`, not hardcoded)
-also shows in the Telescope prompt title.
+`mappings.enabled = false` to disable all of them at once. The Telescope
+prompt title shows a legend of the configured select, favorite, refresh,
+delete, tag, cycle and undo keys.
 
 **Telescope only, and the table below is the whole story.** These keys are
 handed to Telescope through a picker's `attach_mappings`, which
@@ -62,10 +62,10 @@ tag, no delete, in any picker.
 | `<CR>`    | `mappings.select`          | Insert the selected command into the cmdline (no execution) |
 | `<Tab>`   | `mappings.toggle_favorite` | Toggle favorite status for the selected command   |
 | `<C-r>`   | `mappings.refresh`         | Refresh the current picker, at once: Telescope's `<C-r><C-w>`, `<C-r><C-a>`, `<C-r><C-f>` and `<C-r><C-l>` are not bound in cmdlog pickers (any longer Telescope key that starts with a cmdlog key is left out), so `<C-r>` does not wait `'timeoutlen'` |
-| `<C-x>`   | `mappings.delete`          | Delete the selected entry — or every marked one — from its underlying history (Neovim `:` history or the shell history file) |
+| `<C-x>`   | `mappings.delete`          | Delete the selected entry — or every marked one — from its underlying history (Neovim `:` history or the shell history file); bound in bare `:Cmdlog`, `full`, `nvim[-full]` and `shell[-full]` |
 | `<C-Space>` | `mappings.toggle_selection` | Mark/unmark an entry for a batch delete, then move down |
 | `<C-t>`   | `mappings.tag`             | Tag the selected favorite (favorites picker only) |
-| `<C-s>`   | `mappings.cycle_source`    | Rotate to the next picker (nvim → shell → favorites → project → …), keeping the current prompt text. Telescope only ([`ui/cycle.lua`](../lua/cmdlog/ui/cycle.lua)) |
+| `<C-s>`   | `mappings.cycle_source`    | Rotate to the next picker (nvim → shell → favorites → project → …), keeping the current prompt text. Bound in those four pickers only; Telescope only ([`ui/cycle.lua`](../lua/cmdlog/ui/cycle.lua)) |
 | `<C-z>`   | `mappings.undo_favorite`   | Undo the most recent favorite toggle (single-level) |
 | `<C-Up>`  | `mappings.move_favorite_up`   | Move the selected favorite up one slot (favorites picker only) |
 | `<C-Down>`| `mappings.move_favorite_down` | Move the selected favorite down one slot (favorites picker only) |

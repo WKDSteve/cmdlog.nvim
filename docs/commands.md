@@ -6,9 +6,9 @@ One command, `:Cmdlog [subcommand]`, built via
 
 ## `:Cmdlog`
 
-Bare invocation (no subcommand). Combines favorites and Neovim `:`-history
-into a single list, showing each command only once (duplicates filtered,
-most recent occurrence kept).
+Bare invocation (no subcommand). Combines favorites, Neovim `:`-history, shell
+history and `extra_files` into a single list, showing each command only once
+(duplicates filtered, most recent occurrence kept).
 
 ## `:Cmdlog favorites`
 
@@ -88,7 +88,7 @@ are kept, new ones appended, duplicates dropped.
 ### Notes
 
 - Favorites are stored in `stdpath("data")/cmdlog/favorites.json`
-  (`~/.local/share/cmdlog/favorites.json` on Linux)
+  (usually `~/.local/share/nvim/cmdlog/favorites.json` on Linux)
 - Commands prefixed with `✗` (Telescope only) are known to have errored
   the last time they ran (see `core/errors.lua`)
 - **The in-picker keys below are Telescope's.** Under `picker = "fzf"`
@@ -98,8 +98,9 @@ are kept, new ones appended, duplicates dropped.
   shown alongside favorites
 - Use `<C-z>` to undo the last favorite toggle, and `<C-Up>`/`<C-Down>`
   inside the favorites picker to reorder entries manually
-- Use `<C-s>` inside any picker to rotate to the next one (nvim → shell →
-  favorites → project → …), keeping the current prompt text
+- Use `<C-s>` in the `nvim`, `shell`, `favorites` and `project` pickers to
+  rotate to the next of these four (nvim → shell → favorites → project → …),
+  keeping the current prompt text
 - In the combined pickers (`:Cmdlog`, `:Cmdlog full`), non-favorite
   entries are labelled `nvim`/`shell`/`extra` by origin
 - `require("cmdlog").setup({ keymaps = { ... } })` registers normal-mode

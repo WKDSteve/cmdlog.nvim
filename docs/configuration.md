@@ -5,8 +5,7 @@ mandatory — `setup({})` is a complete configuration.
 
 The defaults live in one place, [`lua/cmdlog/config/DEFAULTS.lua`](../lua/cmdlog/config/DEFAULTS.lua),
 each with the comment explaining why it has the value it has. `setup()` merges
-your table over a deep copy of them with
-`vim.tbl_deep_extend("force", {}, DEFAULTS, user_config or {})` and exposes the
+your table over a fresh copy of them (through `lib.lua.config`) and exposes the
 result as `config.options`, which is the only way plugin code reads an option.
 
 Options are validated *before* that merge: an unknown key -- at the top
@@ -93,13 +92,15 @@ rather than silently producing a dead keymap.
 ### Deleting history entries
 
 `mappings.delete` (default `<C-x>`) removes the selected command from its
-underlying history source:
+underlying history source. It is bound in the history pickers (bare `:Cmdlog`,
+`full`, `nvim`, `nvim-full`, `shell`, `shell-full`), not in `favorites`,
+`project`, `lua` or `stats`:
 
 - Neovim `:` command history — via `vim.fn.histdel()`. In-memory/shada only,
   no confirmation prompt.
 - Shell history file — rewrites the file on disk after a confirmation
   dialog (No first and focused), since this touches a file outside of Neovim's own state.
-- In the combined `:Cmdlog`/`:CmdlogFull` pickers, both sources are tried;
+- In the combined `:Cmdlog`/`:Cmdlog full` pickers, both sources are tried;
   whichever one(s) actually contain the command are updated.
 
 **Batch delete.** `mappings.toggle_selection` (default `<C-Space>`) marks
@@ -186,7 +187,7 @@ block begins, without reading every label.
 
 Rotates the open picker to the next one in a fixed order (`nvim` → `shell`
 → `favorites` → `project` → back to `nvim`), carrying over whatever
-prompt text was typed so far. Telescope only, for the same reason
+prompt text was typed so far. Bound in these four pickers only. Telescope only, for the same reason
 decoration is Telescope-only (see `risky_patterns` below): fzf-lua entries
 double as the value fed back to actions. Default `<C-s>`; set to `false`
 to disable.

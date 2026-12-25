@@ -140,6 +140,9 @@ risky_patterns       Lua patterns naming destructive commands (rm -rf,
                      Set to false or {} to disable. Test a pattern with
                      |:Cmdlog-risky-test|.
 
+shell_history_path   Shell history file to read. Default: "default" (detect
+                     the file of the current shell).
+
 favorites_path       Path to the favorites JSON file.
 favorite_tags_path   Path to the favorite-tags JSON file.
 project_history_path Path to the per-project history JSON file.
@@ -214,8 +217,9 @@ subcommand.
 PICKER USAGE                                           *cmdlog-usage*
 
 Inside the picker, the following mappings are available (Telescope
-insert mode; a generated legend of the active ones also shows in the
-prompt title). All are configurable via `mappings` -- see |cmdlog-setup|.
+insert mode; the prompt title shows a legend of the configured select,
+favorite, refresh, delete, tag, cycle and undo keys). All are configurable
+via `mappings` -- see |cmdlog-setup|.
 
 These keys are Telescope's. Under picker = "fzf" exactly one action is
 bound, <CR>, and it runs the selected command instead of inserting it;
@@ -235,7 +239,8 @@ no favorite toggle, no tag, no delete.
 <C-x>       Delete the selected entry -- or every marked one -- from its
             underlying history: Neovim's ':' history via histdel(), or
             the shell history file, which is rewritten on disk after a
-            confirmation prompt. mappings.delete.
+            confirmation prompt. Bound in the pickers :Cmdlog, full,
+            nvim[-full] and shell[-full]. mappings.delete.
 
 <C-Space>   Mark/unmark an entry for a batch delete, then move down. A
             batch asks once instead of once per command.
@@ -246,7 +251,8 @@ no favorite toggle, no tag, no delete.
 
 <C-s>       Rotate to the next picker (nvim -> shell -> favorites ->
             project -> nvim ...), keeping whatever you've typed so far.
-            mappings.cycle_source.
+            Bound in those four pickers only (:Cmdlog nvim, shell,
+            favorites, project). mappings.cycle_source.
 
 <C-z>       Undo the most recent favorite toggle. mappings.undo_favorite.
 
@@ -291,9 +297,10 @@ Two things are refused even with `preview_execute = true`: an entry
 matching `risky_patterns`, and an argument that could end the command it
 is interpolated into (a '|' in a :help topic was a working injection).
 
-When using fzf-lua, the same previews are available on POSIX systems
-(Linux/macOS); Windows has no fzf-lua preview, since its preview mechanism
-runs an external shell command that has no reliable Windows equivalent.
+When using fzf-lua, previews are available on POSIX systems (Linux/macOS),
+except for `:!` and `:term[inal] {cmd}`, which only Telescope can show.
+Windows has no fzf-lua preview, since its preview mechanism runs an external
+shell command that has no reliable Windows equivalent.
 
 ==============================================================================
 KNOWN-ERROR HIGHLIGHTING                          *cmdlog-error-highlight*
@@ -325,9 +332,9 @@ Favorites are stored persistently on disk.
 
 Default location:
 
-  ~/.local/share/cmdlog/favorites.json
+  stdpath("data") .. "/cmdlog/favorites.json"
 
-On Windows, the path resolves via stdpath("data").
+On Linux that is usually ~/.local/share/nvim/cmdlog/favorites.json.
 
 Favorites are shared across all Neovim sessions.
 

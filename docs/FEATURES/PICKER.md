@@ -9,8 +9,8 @@ Every subcommand's picker is implemented against both backends;
 `opts.picker` picks which one renders. Telescope has the fuller feature
 set (previews, known-error highlighting, risky-command highlighting,
 `<C-s>` cycling — all Telescope-only, see their own entries); fzf-lua is
-the faster, more minimal option, with cross-platform preview support
-except on Windows.
+the faster, more minimal option, with previews on Linux and macOS (none for
+`:!` and `:term`).
 
 - **Module:** `cmdlog/ui/picker_utils.lua`
 - **Config:** `opts.picker = "telescope"` (default), `"fzf"`, or `"fzf-lua"` (an alias for `"fzf"`)
@@ -39,7 +39,8 @@ interpolated into are still refused; see
 [`ui/preview_policy.lua`](../../lua/cmdlog/ui/preview_policy.lua) and
 [../configuration.md](../configuration.md).
 
-Telescope renders previews everywhere; fzf-lua on Linux and macOS only.
+Telescope renders previews everywhere; fzf-lua on Linux and macOS only, and
+never for `:!` or `:term`.
 
 - **Module:** `cmdlog/ui/telescope-previewer.lua`, `cmdlog/ui/fzf-previewer.lua`,
   `cmdlog/ui/preview_policy.lua`
@@ -95,9 +96,9 @@ contains the command gets updated.
 (tag), `<C-s>` (cycle source), `<C-z>` (undo favorite), `<C-Up>`/`<C-Down>`
 (reorder favorite) and `<C-g>` (lazygit, project picker) are all
 remappable or individually disableable via `setup({ mappings = {...} })`;
-`mappings.enabled = false` turns all of them off at once. A legend of
-the currently active ones is generated from `config.options.mappings`
-(not hardcoded) and shown in the Telescope prompt title.
+`mappings.enabled = false` turns all of them off at once. The Telescope
+prompt title shows a legend of the configured select, favorite, refresh,
+delete, tag, cycle and undo keys, generated from `config.options.mappings`.
 
 - **Module:** `cmdlog/ui/mappings.lua`, `cmdlog/bindings/picker_mappings.lua`
 - **Config:** `opts.mappings` — see [../configuration.md](../configuration.md)
@@ -122,9 +123,9 @@ keymap.
 Verifies the Neovim version, that `lib.nvim` is installed (the command
 tree and cross-platform fs/notify helpers are built on it), that the
 configured picker backend is actually installed, and shell-history
-detection. Reports which picker backend resolved, which shell history
-file was detected and whether it is readable, and where the favorites
-store lives.
+detection. Reports unknown or invalid `setup()` options, the configured
+picker backend, the detected shell and its history file, and whether
+gitsuite.nvim and which-key.nvim are installed.
 
 - **Module:** `cmdlog/health.lua`
 - **Usercmds:** `:checkhealth cmdlog`

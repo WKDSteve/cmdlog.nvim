@@ -1,7 +1,7 @@
 # Quickstart
 
-The first thing to run after installing is the bare command — favorites and
-Neovim `:` history combined, deduplicated:
+The first thing to run after installing is the bare command — favorites,
+Neovim `:` history and shell history combined, deduplicated:
 
 ```vim
 :Cmdlog
