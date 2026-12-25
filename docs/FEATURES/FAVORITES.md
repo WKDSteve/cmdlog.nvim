@@ -40,8 +40,8 @@ persisted order, unlike other pickers where it's Telescope's own sort.
 ## Project-scoped favorites (opt-in)
 
 By default all favorites live in one global file. With
-`project_scoped.enabled = true`, cmdlog looks for a `.git` directory
-upward from cwd and, if found, stores favorites in a dedicated
+`project_scoped.enabled = true`, cmdlog looks for `.git` (a
+directory, or the file of a worktree or submodule) upward from cwd and, if found, stores favorites in a dedicated
 per-project file (`<favorites dir>/projects/<repo-name>-<hash>.json`)
 instead. Off by default — existing favorites are untouched until you
 opt in, and outside a Git repo the global file is still used even with

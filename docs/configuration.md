@@ -128,8 +128,8 @@ require("cmdlog").setup({
 })
 ```
 
-When enabled, cmdlog looks for a `.git` directory upward from the current
-working directory. If found, favorites are stored in
+When enabled, cmdlog looks for `.git` (a directory, or the file of a worktree
+or submodule) upward from the current working directory. If found, favorites are stored in
 `<dir of favorites_path>/projects/<repo-name>-<hash>.json` instead of the
 global file. Outside of a Git repo (or with `project_scoped.enabled = false`,
 the default), the global `favorites_path` is used as before — existing

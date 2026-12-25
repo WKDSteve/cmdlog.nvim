@@ -218,12 +218,12 @@ PICKER USAGE                                           *cmdlog-usage*
 
 Inside the picker, the following mappings are available (Telescope
 insert mode; the prompt title shows a legend of the configured select,
-favorite, refresh, delete, tag, cycle and undo keys). All are configurable
-via `mappings` -- see |cmdlog-setup|.
+favorite, refresh and undo keys, plus delete, tag and cycle in the pickers
+that bind them). All are configurable via `mappings` -- see |cmdlog-setup|.
 
 These keys are Telescope's. Under picker = "fzf" exactly one action is
-bound, <CR>, and it runs the selected command instead of inserting it;
-no favorite toggle, no tag, no delete.
+bound, <CR>, and it inserts the selected command as in Telescope; no
+favorite toggle, no tag, no delete.
 
 <CR>        Insert the selected command into the command-line.
             The command is not executed automatically.
