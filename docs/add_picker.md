@@ -43,6 +43,10 @@ picker_utils.open_picker(entries, favs, {
 })
 ```
 
+The legend lists delete, tag and cycle only when the picker says that it binds
+them: add `binds = { delete = true }` when you pass a `delete_fn`, `tag = true`
+with the `tag` option, `cycle = true` with `cmdlog.ui.cycle`.
+
 `cmdlog.ui.mappings` **is a factory, not a table of named functions** — the
 module returns one function, and calling it builds the `attach_mappings`
 closure for your picker:

@@ -46,8 +46,8 @@ and applied inside every picker (Telescope insert mode). All are
 user-configurable via `setup({ mappings = { ... } })` — see
 [configuration.md](./configuration.md). Set a value to `false` to disable it, or
 `mappings.enabled = false` to disable all of them at once. The Telescope
-prompt title shows a legend of the configured select, favorite, refresh,
-delete, tag, cycle and undo keys.
+prompt title shows a legend of the configured select, favorite, refresh and
+undo keys, plus delete, tag and cycle in the pickers that bind them.
 
 **Telescope only, and the table below is the whole story.** These keys are
 handed to Telescope through a picker's `attach_mappings`, which
