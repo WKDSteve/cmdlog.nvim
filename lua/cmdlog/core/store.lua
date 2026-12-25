@@ -2,12 +2,11 @@
 --- Small shared JSON persistence helper for cmdlog's tracking modules
 --- (project history, stats, error log).
 ---
---- All filesystem I/O goes through lib.nvim (fs.is_readable_file, fs.read,
+--- All filesystem I/O goes through lib.nvim (fs.quarantine, fs.read,
 --- fs.write.to_file), so this module carries no plenary.nvim dependency.
 --- `fs.write.to_file` also creates missing parent directories, covering the
 --- Windows/Unix mkdir edge cases itself.
 
-local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local read_file = require("lib.nvim.fs.read")
 local write_atomic = require("lib.nvim.fs.write.atomic")
 local with_lock = require("lib.nvim.fs.with_lock")
@@ -27,6 +26,15 @@ M.flush_delay_ms = 30000
 -- once per entry, so not on every call.
 local RECHECK_NS = 200 * 1000000
 
+--- Whether there is no file at `target`. One that exists and cannot be read (no permission, held by
+--- another program) is not missing: a caller that starts empty would overwrite it.
+---@param target string  the expanded path
+---@return boolean
+function M.is_missing(target)
+  local _, _, code = uv.fs_lstat(target)
+  return code == "ENOENT"
+end
+
 --- Keep the bytes of a file that failed to load beside it: `<target>.corrupt`, then `.corrupt.2`,
 --- `.3`, ... No backup is overwritten, and bytes that are kept already get no second copy.
 ---@param target string  the expanded path of the corrupt file
@@ -41,7 +49,7 @@ function M.backup_corrupt(target, content)
   return backup_path, nil
 end
 
--- The failed backups that were reported: a journal tries again with every flush.
+-- Why a file could not be written, as last reported: a journal tries again with every flush.
 ---@type table<string, string>
 local reported = {}
 
@@ -89,7 +97,7 @@ function M.load_json(path, default, validate)
   -- cmdline special, neither of which belongs on a config value.
   local target = expand_path(path)
 
-  if not is_readable_file(target) then return default, nil end
+  if M.is_missing(target) then return default, nil end
 
   local content = read_file(target)
   -- Not "nothing to load": a file that is there but cannot be read must not be rewritten.
@@ -110,7 +118,7 @@ function M.load_json(path, default, validate)
       if reported[target] ~= backup_err then
         reported[target] = backup_err
         notify.error(
-          ("'%s' is %s and could not be backed up, it stays as it is: %s"):format(
+          ("'%s' is %s and could not be backed up, changes are not saved: %s"):format(
             target,
             reason,
             backup_err
@@ -284,7 +292,12 @@ function M.journal(path_of, validate)
         if not done then
           all = false
           -- someone else is writing right now: the next attempt will do
-          if err and not (info and info.retryable) then notify.error(err) end
+          if err and not (info and info.retryable) and reported[target] ~= err then
+            reported[target] = err
+            notify.error(("Changes to '%s' are not saved: %s"):format(target, err))
+          end
+        else
+          reported[target] = nil
         end
       end
     end

@@ -1,5 +1,5 @@
 -- TESTS/corrupt_backup_spec.lua — every broken version of a state file is kept beside it, and a
--- broken file without a copy is not replaced.
+-- broken file without a copy, or a file that cannot be read, is not replaced.
 
 return function(H)
   local config = require("cmdlog.config")
@@ -10,8 +10,28 @@ return function(H)
     shared[name] = package.loaded[name]
     package.loaded[name] = nil
   end
+  -- a file that is there but cannot be read (no permission, held by another program)
+  local locked = nil
+  local fs_names = { "lib.nvim.fs.is_readable_file", "lib.nvim.fs.read" }
+  local real_fs = {}
+  for _, name in ipairs(fs_names) do
+    real_fs[name] = require(name)
+  end
+  package.loaded["lib.nvim.fs.is_readable_file"] = function(path)
+    return path ~= locked and real_fs["lib.nvim.fs.is_readable_file"](path)
+  end
+  package.loaded["lib.nvim.fs.read"] = function(path)
+    if path == locked then return nil, "open failed: EACCES" end
+    return real_fs["lib.nvim.fs.read"](path)
+  end
   local store = require("cmdlog.core.store")
   local favorites = require("cmdlog.core.favorites")
+  for _, name in ipairs(fs_names) do
+    package.loaded[name] = real_fs[name]
+  end
+  local expand_path = require("lib.nvim.cross.fs.expand_path")
+  local defaults = require("cmdlog.config.DEFAULTS")
+  local default_favorites = defaults.favorites_path
   local saved = vim.deepcopy(config.options)
   local dir = vim.fn.tempname() .. "-cmdlog-backups"
   vim.fn.mkdir(dir, "p")
@@ -88,8 +108,45 @@ return function(H)
       true,
       "journal: and writes the change that waited"
     )
+
+    -- unreadable is not missing
+    local held = dir .. "/held.json"
+    local held_journal = store.journal(function()
+      return held
+    end)
+    put(held, '{"old":true}')
+    locked = expand_path(held)
+    held_journal.change(function(data)
+      data.new = true
+    end)
+    H.eq(held_journal.flush(), false, "journal: an unreadable file is not written")
+    H.eq(get(held), '{"old":true}', "journal: and keeps its content")
+    locked = nil
+    H.eq(held_journal.flush(), true, "journal: readable again")
+    local merged = vim.json.decode(get(held) or "{}")
+    H.eq(merged.old and merged.new, true, "journal: both the old and the new entry are there")
+
+    local held_favs = dir .. "/held-favorites.json"
+    config.options.favorites_path = held_favs
+    put(held_favs, '["old"]')
+    locked = expand_path(held_favs)
+    favorites.toggle("new")
+    H.eq(get(held_favs), '["old"]', "favorites: an unreadable file is not written")
+
+    -- the default file, unreadable, with the one of v1.x still there: not a reason to read the old one
+    defaults.favorites_path = dir .. "/cmdlog/favorites.json"
+    config.options.favorites_path = defaults.favorites_path
+    vim.fn.mkdir(dir .. "/cmdlog", "p")
+    vim.fn.mkdir(dir .. "/nvim-cmdlog", "p")
+    put(defaults.favorites_path, '["today"]')
+    put(dir .. "/nvim-cmdlog/favorites.json", '["v1"]')
+    locked = expand_path(defaults.favorites_path)
+    favorites.toggle("new")
+    H.eq(get(defaults.favorites_path), '["today"]', "favorites: nor is the default file")
   end)
 
+  locked = nil
+  defaults.favorites_path = default_favorites
   config.options = saved
   pcall(vim.api.nvim_del_augroup_by_name, "cmdlog_store")
   vim.fn.delete(dir, "rf")
