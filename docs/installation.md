@@ -51,7 +51,8 @@ missing one as an error.
 
 `telescope` is the default and has the fuller feature set: previews, risky-
 and known-error highlighting, `<C-s>` cycling, and every in-picker keymap
-(`<Tab>` to favorite, `<C-x>` to delete, `<C-t>` to tag). `fzf` is the faster,
+(`<Tab>` to favorite, `<C-x>` to delete, `<C-t>` to tag). Delete, tag and cycle
+are bound in some pickers only, see [BINDINGS.md](BINDINGS.md#picker-keymaps). `fzf` is the faster,
 more minimal option — under it exactly one action is bound, `<CR>`, which
 inserts the selected command into the cmdline (never executes it); previews
 work on Linux and macOS but not on Windows.

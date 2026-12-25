@@ -98,7 +98,8 @@ contains the command gets updated.
 remappable or individually disableable via `setup({ mappings = {...} })`;
 `mappings.enabled = false` turns all of them off at once. The Telescope
 prompt title shows a legend of the configured select, favorite, refresh and
-undo keys, plus delete, tag and cycle in the pickers that bind them,
+undo keys, plus delete (bare `:Cmdlog`, `full`, `nvim[-full]`, `shell[-full]`), tag
+(favorites) and cycle (`nvim`, `shell`, `favorites`, `project`) in the pickers that bind them,
 generated from `config.options.mappings`.
 
 - **Module:** `cmdlog/ui/mappings.lua`, `cmdlog/bindings/picker_mappings.lua`
