@@ -265,7 +265,7 @@ favorite toggle, no tag, no delete.
 <C-Down>    (favorites picker only) Move the selected favorite one slot
             down in the persisted order. mappings.move_favorite_down.
 
-<C-g>       (project picker only) Open lazygit for the selected project's
+<C-g>       (project picker only) Open lazygit for the current Git project's
             root. Needs gitsuite.nvim. mappings.lazygit.
 
 ==============================================================================
@@ -361,6 +361,7 @@ Shell history is read from standard history files, depending on the shell:
 - ksh   ~/.ksh_history
 - csh   ~/.history
 - pwsh  %APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt
+        (elsewhere: ~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt)
 
 The plugin reads these files; only deleting an entry from a picker (<C-x>,
 after a confirmation) rewrites one. A command written over several lines is
