@@ -97,8 +97,9 @@ contains the command gets updated.
 (reorder favorite) and `<C-g>` (lazygit, project picker) are all
 remappable or individually disableable via `setup({ mappings = {...} })`;
 `mappings.enabled = false` turns all of them off at once. The Telescope
-prompt title shows a legend of the configured select, favorite, refresh,
-delete, tag, cycle and undo keys, generated from `config.options.mappings`.
+prompt title shows a legend of the configured select, favorite, refresh and
+undo keys, plus delete, tag and cycle in the pickers that bind them,
+generated from `config.options.mappings`.
 
 - **Module:** `cmdlog/ui/mappings.lua`, `cmdlog/bindings/picker_mappings.lua`
 - **Config:** `opts.mappings` — see [../configuration.md](../configuration.md)

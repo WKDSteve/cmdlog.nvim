@@ -26,6 +26,7 @@ function M.show_favorites_picker(initial_text)
     prompt_title = ":history (Favorites)",
     fzf_prompt = ":favorites> ",
     default_text = initial_text,
+    binds = { tag = true, cycle = true },
     -- Show each favorite's tags next to it.
     label = function(cmd)
       local cmd_tags = tags.get_tags(cmd)

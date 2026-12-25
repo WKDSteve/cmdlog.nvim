@@ -111,9 +111,14 @@ end
 --- in the Telescope prompt title so the active keys are visible without
 --- opening the docs. Generated from `config.options.mappings` rather than
 --- hardcoded, since every mapping is user-configurable/disableable.
+---
+--- Delete, tag and cycle are bound in some pickers only, so they are listed
+--- only when the picker says that it binds them (`opts.binds`).
 ---@internal
+---@param binds? { delete?: boolean, tag?: boolean, cycle?: boolean }
 ---@return string
-local function build_legend()
+local function build_legend(binds)
+  binds = binds or {}
   local mappings = config.options.mappings
   if not mappings.enabled then return "" end
 
@@ -121,9 +126,9 @@ local function build_legend()
     { mappings.select, "select" },
     { mappings.toggle_favorite, "fav" },
     { mappings.refresh, "refresh" },
-    { mappings.delete, "del" },
-    { mappings.tag, "tag" },
-    { mappings.cycle_source, "cycle" },
+    { binds.delete and mappings.delete, "del" },
+    { binds.tag and mappings.tag, "tag" },
+    { binds.cycle and mappings.cycle_source, "cycle" },
     { mappings.undo_favorite, "undo" },
   }
 
@@ -168,7 +173,8 @@ end
 ---   `opts.label(entry)` may return an extra string appended to the display
 ---   (Telescope only). `opts.sections` (as returned by `M.section_dividers`)
 ---   inserts non-selectable divider rows at the given 1-based indices into
----   `entries` (Telescope only).
+---   `entries` (Telescope only). `opts.binds` names the picker-specific keys
+---   `attach_mappings` binds (`{ delete, tag, cycle }`), for the title legend.
 --- @return nil
 function M.open_picker(entries, favs, opts)
   opts = opts or {}
@@ -230,7 +236,7 @@ function M.open_picker(entries, favs, opts)
 
   pickers
     .new({}, {
-      prompt_title = (opts.prompt_title or ":commands") .. build_legend(),
+      prompt_title = (opts.prompt_title or ":commands") .. build_legend(opts.binds),
       default_text = opts.default_text,
       finder = finders.new_table({
         results = results,

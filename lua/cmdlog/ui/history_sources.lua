@@ -113,6 +113,7 @@ function M.single(spec)
       prompt_title = spec.title,
       fzf_prompt = spec.title .. "> ",
       default_text = spec.cycle_name and initial_text or nil,
+      binds = { delete = true, cycle = spec.cycle_name ~= nil },
       attach_mappings = spec.cycle_name and function(prompt_bufnr, map)
         cycle.attach(prompt_bufnr, map, spec.cycle_name)
         return mappings(prompt_bufnr, map)
@@ -191,6 +192,7 @@ function M.all(spec)
       -- block boundary (Telescope only, and only while the prompt is empty —
       -- see picker_utils' module doc), on top of the per-entry origin label.
       sections = picker_utils.section_dividers(sections),
+      binds = { delete = true },
       attach_mappings = require("cmdlog.ui.mappings")(show, delete_from_any_history),
     })
   end

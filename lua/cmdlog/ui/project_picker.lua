@@ -35,6 +35,7 @@ function M.show_project_picker(initial_text)
     prompt_title = ":history (current project)",
     fzf_prompt = ":project> ",
     default_text = initial_text,
+    binds = { cycle = true },
     attach_mappings = function(prompt_bufnr, map)
       cycle.attach(prompt_bufnr, map, "project")
       return require("cmdlog.ui.mappings")(M.show_project_picker, nil, { lazygit = true })(
