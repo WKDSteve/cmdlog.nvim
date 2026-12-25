@@ -108,7 +108,8 @@ plaintext JSON under `stdpath("data")`. It does **not** touch Neovim's
 own `:` history or your shell's history file; those are outside
 cmdlog's control and get whatever your shell/Neovim itself decided to
 keep. If a secret already leaked into one of those, `<C-x>` (delete)
-in the relevant picker removes it from there specifically — redaction
+in bare `:Cmdlog`, `full`, `nvim[-full]` or `shell[-full]` (the pickers that bind
+it) removes it from there specifically — redaction
 only prevents the *next* one from landing in cmdlog's own stores.
 
 ## Telescope vs fzf-lua: pick based on what you actually use pickers for

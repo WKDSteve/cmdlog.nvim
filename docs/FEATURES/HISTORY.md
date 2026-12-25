@@ -9,7 +9,8 @@ Reads Neovim's own `:` command-line history (the same list `:history cmd`
 shows) via a Telescope or fzf-lua picker.
 
 - **Module:** `cmdlog/core/history.lua`
-- **Deleting:** `<C-x>` deletes the entry under the cursor, or —
+- **Deleting:** in bare `:Cmdlog`, `full`, `nvim[-full]` and `shell[-full]` (no other
+  picker), `<C-x>` deletes the entry under the cursor, or —
   with entries marked via `mappings.toggle_selection` (default `<C-Space>`) —
   every marked one, asking once for the batch instead of once per command.
   The mappings call `delete_fn(cmd, on_done, opts)`; the two history sources

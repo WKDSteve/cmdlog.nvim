@@ -27,7 +27,8 @@ a warning before re-running a command that failed last time.
   what *would* run, and only actually run it if you opt in with
   `preview_execute = true`.
 - **Deleting entries** — `<C-x>` removes a command from its real source, be that
-  Neovim's `:` history or the shell history file.
+  Neovim's `:` history or the shell history file. In bare `:Cmdlog`, `full`,
+  `nvim[-full]` and `shell[-full]` only.
 - **Your own history files** — `extra_files` folds arbitrary plain-text command
   lists in as read-only sources.
 - **Configurable keys, which-key aware** — every in-picker key is remappable or

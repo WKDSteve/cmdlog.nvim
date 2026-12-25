@@ -117,6 +117,8 @@ mappings             Keys bound inside a picker (Telescope only; the
                      undo_favorite <C-z>, move_favorite_up <C-Up>,
                      move_favorite_down <C-Down>,
                      lazygit <C-g>.
+                     delete, tag and cycle_source are bound in some pickers
+                     only, see |cmdlog-usage|.
 
 project_scoped       { enabled = false }. When enabled, favorites are
                      kept in a separate file per Git project instead of
