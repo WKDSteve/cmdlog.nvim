@@ -59,11 +59,11 @@ end
 ---@param target string  the expanded favorites path
 ---@return string
 local function readable_source(target)
-  if is_readable_file(target) then return target end
+  if not store.is_missing(target) then return target end
   local default = expand_path(require("cmdlog.config.DEFAULTS").favorites_path)
   if target ~= default then return target end
   local legacy = vim.fn.fnamemodify(default, ":h:h") .. "/nvim-cmdlog/favorites.json"
-  return is_readable_file(legacy) and legacy or target
+  return store.is_missing(legacy) and target or legacy
 end
 
 --- The commands in a decoded favorites file, and whether that is all it held: a list of strings.
@@ -103,7 +103,7 @@ local last_toggle = nil
 ---@return string|nil err  set when `target` must not be rewritten: it is corrupt and has no backup
 local function read_favorites(target)
   local source = readable_source(target)
-  if not is_readable_file(source) then return {} end
+  if store.is_missing(source) then return {} end
 
   local content = read_file(source)
   if content == nil then return nil end
