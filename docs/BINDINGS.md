@@ -19,10 +19,10 @@ as a single `:Cmdlog [subcommand]` verb, built via
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `:Cmdlog`               | Combines favorites and history, showing only unique commands (no duplicates) |
 | `:Cmdlog full`          | Combines favorites and full history, allowing duplicates                     |
-| `:Cmdlog nvim`          | Shows only unique Neovim (`:`) commands (latest occurrence kept)             |
-| `:Cmdlog nvim-full`     | Shows full Neovim (`:`) history, nothing filtered                            |
-| `:Cmdlog shell`         | Shows unique shell history (latest occurrence kept)                          |
-| `:Cmdlog shell-full`    | Shows full shell history, including duplicates                               |
+| `:Cmdlog nvim`          | Favorites, then unique Neovim (`:`) commands (latest occurrence kept)        |
+| `:Cmdlog nvim-full`     | Favorites, then full Neovim (`:`) history, nothing filtered                  |
+| `:Cmdlog shell`         | Favorites, then unique shell history (latest occurrence kept)                |
+| `:Cmdlog shell-full`    | Favorites, then full shell history, including duplicates                     |
 | `:Cmdlog favorites`     | Shows commands you've marked as favorites                                    |
 | `:Cmdlog project`       | Shows command history recorded for the current Git project, deduplicated     |
 | `:Cmdlog lua`           | Shows only Lua-mode command history, deduplicated                            |

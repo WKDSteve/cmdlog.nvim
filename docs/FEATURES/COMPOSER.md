@@ -25,10 +25,10 @@ entry's zero-arg picker function, so they're kept out of the list that
 
 - *(bare)* `:Cmdlog` — favorites + history combined, deduplicated
 - `:Cmdlog full` — all commands, including duplicates
-- `:Cmdlog nvim` — Neovim `:`-command history, deduplicated
-- `:Cmdlog nvim-full` — Neovim `:`-command history, nothing filtered
-- `:Cmdlog shell` — shell command history, deduplicated
-- `:Cmdlog shell-full` — shell command history, including duplicates
+- `:Cmdlog nvim` — favorites, then Neovim `:`-command history, deduplicated
+- `:Cmdlog nvim-full` — favorites, then Neovim `:`-command history, nothing filtered
+- `:Cmdlog shell` — favorites, then shell command history, deduplicated
+- `:Cmdlog shell-full` — favorites, then shell command history, including duplicates
 - `:Cmdlog favorites` — favorited commands
 - `:Cmdlog project` — command history for the current Git project
 - `:Cmdlog lua` — Lua-mode command history (`:lua`, `:lua=`, `:=`), deduplicated

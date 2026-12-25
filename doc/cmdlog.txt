@@ -175,18 +175,19 @@ subcommand.
     Duplicate commands are allowed.
 
 :Cmdlog nvim                                           *:Cmdlog-nvim*
-    Show only Neovim (:) commands.
+    Show favorites first, then Neovim (:) commands.
     Only unique commands are shown; the latest occurrence is kept.
 
 :Cmdlog nvim-full                                      *:Cmdlog-nvim-full*
-    Show full Neovim (:) command history, including duplicates.
+    Show favorites first, then the full Neovim (:) command history,
+    including duplicates.
 
 :Cmdlog shell                                          *:Cmdlog-shell*
-    Show shell history entries.
+    Show favorites first, then shell history entries.
     Only unique commands are shown; the latest occurrence is kept.
 
 :Cmdlog shell-full                                     *:Cmdlog-shell-full*
-    Show full shell history, including duplicates.
+    Show favorites first, then the full shell history, including duplicates.
 
 :Cmdlog project                                        *:Cmdlog-project*
     Show command history recorded while working inside the current Git

@@ -10,7 +10,7 @@ Neovim `:` history and shell history combined, deduplicated:
 From there, narrow it, or ask a different question of the same corpus:
 
 ```vim
-:Cmdlog shell              " shell history only
+:Cmdlog shell              " favorites and shell history, no Neovim history
 :Cmdlog project            " only what was typed inside this Git root
 :Cmdlog stats              " sorted by how often you actually ran it
 :Cmdlog favorites          " what you marked with <Tab>
