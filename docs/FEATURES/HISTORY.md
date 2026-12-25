@@ -116,8 +116,9 @@ are already distinguished by the `★` marker and carry no origin label.
 
 ## Cycling between pickers
 
-`<C-s>` inside any picker rotates to the next one in a fixed order
-(nvim → shell → favorites → project → back to nvim), carrying over
+`<C-s>` in the `nvim`, `shell`, `favorites` and `project` pickers rotates to
+the next of these four in a fixed order (nvim → shell → favorites → project →
+back to nvim), carrying over
 whatever prompt text was already typed — no need to close, retype, and
 reopen a different `:Cmdlog` subcommand just to check a different
 source with the same search term. Telescope only, for the same reason
