@@ -103,13 +103,14 @@ carries a `desc`, so [which-key.nvim](https://github.com/folke/which-key.nvim)
 
 ## Autocmds
 
-One, and only when `track_commands` is on (it is by default):
+Only when `track_commands` is on (it is by default):
 
 | Event | Group | Purpose |
 | ------ | ------ | -------- |
 | `CmdlineLeave` | `cmdlog_tracker` | Record every executed `:` command into project history, usage stats and the error log |
+| `VimLeavePre`, `FocusLost`, `VimSuspend` | `cmdlog_store` | Write the tracking data that is still held back (created with the first tracked change) |
 
-Registered by [`lua/cmdlog/core/tracker.lua`](../lua/cmdlog/core/tracker.lua),
+`CmdlineLeave` is registered by [`lua/cmdlog/core/tracker.lua`](../lua/cmdlog/core/tracker.lua),
 described in [`lua/cmdlog/bindings/autocmds.lua`](../lua/cmdlog/bindings/autocmds.lua).
 It ignores aborted and empty cmdlines and anything matching `redact_patterns`,
 and defers the work with `vim.schedule` so a `:` command never waits on the disk.
