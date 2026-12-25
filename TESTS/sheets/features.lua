@@ -88,7 +88,7 @@ return {
   },
   {
     id = "cmdlog.state-recovery",
-    title = "A corrupt favorites, stats or errors file is backed up once as .corrupt and nothing breaks",
+    title = "A corrupt favorites, stats or errors file is backed up as .corrupt and nothing breaks",
     docs = "docs/FEATURES/FAVORITES.md",
   },
   {

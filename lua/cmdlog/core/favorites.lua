@@ -100,6 +100,7 @@ local last_toggle = nil
 ---@internal
 ---@param target string  the expanded favorites path
 ---@return string[]|nil favorites  nil when there is a file that cannot be read
+---@return string|nil err  set when `target` must not be rewritten: it is corrupt and has no backup
 local function read_favorites(target)
   local source = readable_source(target)
   if not is_readable_file(source) then return {} end
@@ -116,8 +117,16 @@ local function read_favorites(target)
     -- to an empty list here means the very next favorite toggled silently
     -- replaces a corrupt favorites.json with a single-entry list -- every
     -- hand-curated favorite gone with no trace it ever existed. Back up the
-    -- original bytes once so that loss stays recoverable.
-    local backup_path = store.backup_corrupt(source, content)
+    -- original bytes so that loss stays recoverable.
+    local backup_path, backup_err = store.backup_corrupt(source, content)
+    if not backup_path then
+      notify.error(
+        ("Favorites file '%s' is corrupt and could not be backed up: %s"):format(source, backup_err)
+      )
+      -- a save writes `target`: the old file of v1.x is not at risk
+      if source == target then return commands, "corrupt and not backed up" end
+      return commands
+    end
     notify.error(
       ("Favorites file '%s' is corrupt; original kept at '%s'"):format(source, backup_path)
     )
@@ -171,8 +180,8 @@ end
 local function update(change)
   local target = expand_path(get_favorites_path())
   local done, err = with_lock(target, function()
-    local favs = read_favorites(target)
-    if not favs then return nil, "cannot read the file" end
+    local favs, unsafe = read_favorites(target)
+    if not favs or unsafe then return nil, unsafe or "cannot read the file" end
     local new = change(favs)
     if not new then
       remember(target, favs)

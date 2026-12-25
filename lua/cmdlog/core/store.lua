@@ -27,23 +27,23 @@ M.flush_delay_ms = 30000
 -- once per entry, so not on every call.
 local RECHECK_NS = 200 * 1000000
 
---- Keep the bytes of a file that failed to load as `<target>.corrupt`, once: a backup that is
---- there already holds the first original and stays. Not `fs.write.to_file`, which completes a
---- missing final newline: this copy promises the original bytes.
+--- Keep the bytes of a file that failed to load beside it: `<target>.corrupt`, then `.corrupt.2`,
+--- `.3`, ... No backup is overwritten, and bytes that are kept already get no second copy.
 ---@param target string  the expanded path of the corrupt file
 ---@param content string
----@return string backup_path
+---@return string|nil backup_path  `nil` when there is no copy: `target` must not be replaced then
+---@return string|nil err
 function M.backup_corrupt(target, content)
-  local backup_path = target .. ".corrupt"
-  if not is_readable_file(backup_path) then
-    local f = io.open(backup_path, "wb")
-    if f then
-      f:write(content)
-      f:close()
-    end
-  end
-  return backup_path
+  local found, quarantine = pcall(require, "lib.nvim.fs.quarantine")
+  if not found then return nil, "lib.nvim.fs.quarantine is missing, update lib.nvim" end
+  local backup_path, ok, err = quarantine(target, content)
+  if not ok then return nil, tostring(err) end
+  return backup_path, nil
 end
+
+-- The failed backups that were reported: a journal tries again with every flush.
+---@type table<string, string>
+local reported = {}
 
 --- Load a JSON file from disk.
 ---
@@ -55,9 +55,10 @@ end
 --- whole file -- collapsing all these cases to the same empty `default`
 --- means the very next write silently replaces a corrupt file with a
 --- near-empty one. On a decode failure, or a `validate` rejection, the
---- original bytes are backed up once, to `<path>.corrupt`, so that loss
---- stays recoverable even though the caller still gets `default` back this
---- session.
+--- original bytes are backed up (`M.backup_corrupt`), so that loss stays
+--- recoverable even though the caller still gets `default` back this
+--- session. `must_stay` says that the file may not be rewritten: it cannot be
+--- read, or it is corrupt and there is no backup.
 ---
 --- `validate` covers corruption `json_decode` can't see by itself: valid
 --- JSON of the wrong shape (e.g. a JSON `null`/number where a caller
@@ -78,6 +79,7 @@ end
 ---@return any data
 ---@return string|nil err `nil` when the file is missing or empty; set when
 ---  it exists but could not be decoded or decoded to the wrong shape.
+---@return boolean|nil must_stay
 function M.load_json(path, default, validate)
   -- expand_path, not vim.fn.expand (SEC-34): every caller passes a
   -- config.options.*_path value (stats_path, tags_path, errors_path,
@@ -91,7 +93,7 @@ function M.load_json(path, default, validate)
 
   local content = read_file(target)
   -- Not "nothing to load": a file that is there but cannot be read must not be rewritten.
-  if content == nil then return default, "unreadable: " .. target end
+  if content == nil then return default, "unreadable: " .. target, true end
   if content == "" then return default, nil end
 
   local ok_json, decoded = pcall(vim.fn.json_decode, content)
@@ -103,7 +105,21 @@ function M.load_json(path, default, validate)
   end
 
   if reason then
-    local backup_path = M.backup_corrupt(target, content)
+    local backup_path, backup_err = M.backup_corrupt(target, content)
+    if not backup_path then
+      if reported[target] ~= backup_err then
+        reported[target] = backup_err
+        notify.error(
+          ("'%s' is %s and could not be backed up, it stays as it is: %s"):format(
+            target,
+            reason,
+            backup_err
+          )
+        )
+      end
+      return default, reason .. ": not backed up", true
+    end
+    reported[target] = nil
     notify.error(("'%s' is %s; original kept at '%s'"):format(target, reason, backup_path))
     return default, reason .. ": original kept at " .. backup_path
   end
@@ -249,8 +265,11 @@ function M.journal(path_of, validate)
     for target, state in pairs(states) do
       if #state.pending > 0 then
         local done, err, info = with_lock(target, function()
-          local data, load_err = M.load_json(target, {}, validate)
-          if load_err and load_err:find("^unreadable") then return nil, load_err end
+          local data, load_err, must_stay = M.load_json(target, {}, validate)
+          if must_stay then
+            -- a missing backup was reported by `load_json`
+            return nil, load_err and load_err:find("^unreadable") and load_err or nil
+          end
           local written = #state.pending
           replay(data, state.pending)
           if not M.save_json(target, data) then return nil end
