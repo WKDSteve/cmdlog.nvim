@@ -1,4 +1,4 @@
--- Live check: a corrupt state file is kept once as `<path>.corrupt` (task
+-- Live check: every corrupt version of a state file is kept, as `<path>.corrupt`, `.corrupt.2`, ... (task
 -- cmdlog.nvim/testblatt-bindings-checkliste; section 12 of ALL/manual-test-checklists/cmdlog.md).
 return {
   id = "cmdlog.corrupt",
@@ -6,7 +6,7 @@ return {
   -- loops): every wait, lua, settle and expect gets 15 s instead of 2 s, 10 s and a few hundred ms
   limits = { wait = 15000, lua = 15000, settle = 15000, expect = 15000 },
   feature = "cmdlog.state-recovery",
-  title = "cmdlog.nvim: corrupt favorites, stats and errors are backed up once and nothing breaks",
+  title = "cmdlog.nvim: corrupt favorites, stats and errors are backed up and nothing breaks",
   task = "cmdlog.nvim/manual-checklist-run",
   sizes = { { rows = 40, cols = 160 } },
   requires = {
@@ -66,6 +66,10 @@ return {
       expect = [[_G.get("data/errors.json.corrupt") == "the first original"]],
       note = "the existing backup is not overwritten",
     },
+    {
+      expect = [[_G.get("data/errors.json.corrupt.2") == "{broken again"]],
+      note = "and the later version is kept beside it",
+    },
 
     -- favorites: <Tab> after the corrupt load
     { input = ":Cmdlog shell<CR>" },
@@ -96,6 +100,10 @@ return {
     {
       expect = [[_G.get("data/favorites.json.corrupt") == "the first original"]],
       note = "the first backup stays",
+    },
+    {
+      expect = [[_G.get("data/favorites.json.corrupt.2") == "{second garbage"]],
+      note = "and the second version is kept as well",
     },
   },
 }
