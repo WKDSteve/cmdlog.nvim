@@ -22,20 +22,23 @@ Same as bare `:Cmdlog`, but keeps duplicate entries.
 
 ## `:Cmdlog nvim`
 
-Shows only Neovim `:`-history, deduplicated (most recent occurrence kept).
+Shows your favorites first, then Neovim `:`-history, deduplicated (most recent
+occurrence kept; a favorite is not listed a second time).
 
 ## `:Cmdlog nvim-full`
 
-Shows the full Neovim `:`-history, nothing filtered. Neovim itself keeps one
+Shows your favorites first, then the full Neovim `:`-history, nothing filtered. Neovim itself keeps one
 entry per command, so a repeat only shows up through `extra_files.history`.
 
 ## `:Cmdlog shell`
 
-Shows shell command history, deduplicated (most recent occurrence kept).
+Shows your favorites first, then shell command history, deduplicated (most
+recent occurrence kept; a favorite is not listed a second time).
 
 ## `:Cmdlog shell-full`
 
-Shows the full shell command history, including duplicates.
+Shows your favorites first, then the full shell command history, including
+duplicates.
 
 ## `:Cmdlog project`
 
