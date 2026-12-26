@@ -396,10 +396,10 @@ ORIGIN LABELS                                       *cmdlog-origin-labels*
 
 The combined pickers (:Cmdlog, :Cmdlog full) show where each non-favorite
 entry came from -- "nvim", "shell", or "extra" (from `extra_files`) --
-next to the command (Telescope only), using picker_utils' opts.label hook.
-Favorites are already distinguished by the ★ marker; in :Cmdlog they carry
-no origin label (in :Cmdlog full a favorite that is also in a history shows
-that history's label).
+next to the command (Telescope only), using picker_utils' opts.labels hook.
+Favorites are already distinguished by the ★ marker; a favorite row carries
+no origin label (in :Cmdlog full a favorite that is also in a history stands
+there a second time, and that row carries the history's label).
 
 ==============================================================================
 PRIVACY FILTER                                          *cmdlog-privacy*

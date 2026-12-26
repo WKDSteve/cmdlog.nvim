@@ -174,9 +174,10 @@ section.
 
 `:Cmdlog` and `:Cmdlog full` show where each non-favorite entry came from
 — `nvim`, `shell`, or `extra` (from `extra_files`) — next to the command,
-via `picker_utils`' `opts.label` hook. Favorites are already distinguished
-by the `★` marker; in `:Cmdlog` they carry no origin label (in `:Cmdlog full`
-a favorite that is also in a history shows that history's label).
+via `picker_utils`' `opts.labels` hook. Favorites are already distinguished
+by the `★` marker; a favorite row carries no origin label (in `:Cmdlog full`
+a favorite that is also in a history stands there a second time, and that row
+carries the history's label).
 
 On top of that, both pickers also insert a `── nvim history ──`-style
 divider row before each origin block's first entry (Telescope only, and

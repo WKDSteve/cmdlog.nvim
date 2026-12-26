@@ -113,11 +113,11 @@ pickers (`nvim`, `nvim-full`) and the combined pickers (bare `:Cmdlog`,
 The combined pickers (bare `:Cmdlog`, `:Cmdlog full`) label each
 non-favorite entry `nvim`, `shell`, or `extra` (from `extra_files`) so
 you can tell at a glance where a result actually came from. Favorites
-are already distinguished by the `★` marker; in `:Cmdlog` they carry no origin
-label (in `:Cmdlog full` a favorite that is also in a history shows that
-history's label).
+are already distinguished by the `★` marker; a favorite row carries no origin
+label (in `:Cmdlog full` a favorite that is also in a history stands there a
+second time, and that row carries the history's label).
 
-- **Module:** `cmdlog/ui/picker_utils.lua` (`opts.label` hook)
+- **Module:** `cmdlog/ui/picker_utils.lua` (`opts.labels` hook)
 
 ## Cycling between pickers
 
