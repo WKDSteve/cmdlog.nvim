@@ -28,7 +28,8 @@ occurrence kept; a favorite is not listed a second time).
 ## `:Cmdlog nvim-full`
 
 Shows your favorites first, then the full Neovim `:`-history, nothing filtered. Neovim itself keeps one
-entry per command, so a repeat only shows up through `extra_files.history`.
+entry per command, so a repeat only shows up when a command is also a favorite
+or comes from `extra_files.history`.
 
 ## `:Cmdlog shell`
 
@@ -57,8 +58,8 @@ deduplicated.
 ## `:Cmdlog stats`
 
 Shows commands sorted by usage frequency (most-used first), each
-annotated with `[used Nx, last <date>]`. Only reflects commands run
-since tracking was enabled.
+annotated with `[used Nx, last <date>]` (annotation: Telescope only). Only
+reflects commands run since tracking was enabled.
 
 ## `:Cmdlog risky test <command>`
 
@@ -78,7 +79,7 @@ evaluation) and the output says so when the switch is off.
 
 Exports the current favorites list to a JSON file, for backup or moving
 favorites between machines. `path` defaults to the favorites file's own
-path with a `.export.json` suffix.
+path with `.json` replaced by `.export.json`.
 
 ## `:Cmdlog import path`
 
@@ -105,8 +106,9 @@ are kept, new ones appended, duplicates dropped.
   rotate to the next of these four (nvim → shell → favorites → project → …),
   keeping the current prompt text
 - In the combined pickers (`:Cmdlog`, `:Cmdlog full`), non-favorite
-  entries are labelled `nvim`/`shell`/`extra` by origin
+  entries are labelled `nvim`/`shell`/`extra` by origin (Telescope only)
 - `require("cmdlog").setup({ keymaps = { ... } })` registers normal-mode
   keymaps for any subcommand, picked up by which-key.nvim when installed
-- `export`/`import` aren't in the `keymaps` catalog (they take a required
-  path argument), so they have no normal-mode entry-point keymap
+- `export`/`import` aren't in the `keymaps` catalog (they take a path
+  argument, optional for `export`), so they have no normal-mode entry-point
+  keymap

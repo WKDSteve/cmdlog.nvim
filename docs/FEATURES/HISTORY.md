@@ -34,12 +34,14 @@ history, with per-shell path detection:
 - `ksh` — `~/.ksh_history`
 - `csh` — `~/.history`
 - `pwsh` — `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`
+  (outside Windows: `~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt`)
 
 A command written over several lines (zsh: `\` at the line end, PSReadLine: a
 backtick) is listed by its first line and deleted with all of them. zsh history
 is read with and without `EXTENDED_HISTORY`.
 
-`opts.shell_history_path` overrides auto-detection with a custom path. It also
+`opts.shell_history_path` overrides auto-detection with a custom path, if a
+file exists there. It also
 stands in for auto-detection when that finds nothing — common on Windows,
 where `$SHELL` is unset and none of the probed defaults may exist. Without a
 known `$SHELL` the configured file's format follows its name (`.zsh_history`,
@@ -111,7 +113,9 @@ pickers (`nvim`, `nvim-full`) and the combined pickers (bare `:Cmdlog`,
 The combined pickers (bare `:Cmdlog`, `:Cmdlog full`) label each
 non-favorite entry `nvim`, `shell`, or `extra` (from `extra_files`) so
 you can tell at a glance where a result actually came from. Favorites
-are already distinguished by the `★` marker and carry no origin label.
+are already distinguished by the `★` marker; in `:Cmdlog` they carry no origin
+label (in `:Cmdlog full` a favorite that is also in a history shows that
+history's label).
 
 - **Module:** `cmdlog/ui/picker_utils.lua` (`opts.label` hook)
 

@@ -34,8 +34,8 @@ way:
 2. **Add the field to `lua/cmdlog/@types/init.lua`** so LuaLS can check it.
 3. **Read it only as `config.options.<name>`.** Never mutate `M.options`
    outside `setup()`; nothing else in the plugin expects it to change.
-4. **Validate anything load-bearing** (`picker` must be `"telescope"` or
-   `"fzf"`) and fall back to the default rather than failing, so a typo
+4. **Validate anything load-bearing** (`picker` must be `"telescope"`,
+   `"fzf"` or its alias `"fzf-lua"`) and fall back to the default rather than failing, so a typo
    degrades instead of breaking the picker.
 5. **Document it** in [configuration.md](configuration.md), and in
    [`doc/cmdlog.txt`](../doc/cmdlog.txt) if it belongs in the help file's

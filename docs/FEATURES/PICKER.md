@@ -26,10 +26,11 @@ exactly one file argument; `:e +10 file` has two and gets no preview.
 Everything else needs `preview_execute = true`, which is **off by default**.
 With it off, the preview shows the command line and why it was not run:
 
-- `:!<shell>` — simulates the shell command's output for supported commands
+- `:!<shell>` — runs the shell command and shows its output
 - `:term[inal] [cmd]` — runs `cmd` and shows its output, or notes there's no static preview for a bare `:term`
 - `:help <topic>` — renders the help page via a headless Neovim instance
-- `:lua <expr>` — evaluates the expression in-process and shows the result
+- `:lua <expr>` — runs the expression and shows the result (in-process under
+  Telescope, in a headless Neovim under fzf-lua)
 
 The default is off because previewing is a browse action — you move the
 cursor down a list — and the entries are not necessarily your own: shell
@@ -60,9 +61,9 @@ non-empty, since a single-origin list has nothing to divide.
 Only meaningful while the prompt is empty: dividers have an empty
 `ordinal`, so the fuzzy sorter drops them out of view as soon as you start
 typing — filtering has already broken the contiguous blocks by then
-anyway. `<CR>`/`<Tab>`/`<C-t>`/`<C-x>`/etc. are all no-ops on a divider row
-(it carries `value = false`, which every mapping in `ui/mappings.lua`
-already guards on).
+anyway. On a divider row `<CR>` closes the picker without inserting anything,
+and `<Tab>`/`<C-t>`/`<C-x>` do nothing (it carries `value = false`, which the
+mappings in `ui/mappings.lua` guard on).
 
 - **Module:** `cmdlog/ui/picker_utils.lua` (`M.section_dividers`, the
   `opts.sections` handling in `M.open_picker`)
