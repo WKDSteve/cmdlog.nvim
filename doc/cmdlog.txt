@@ -71,10 +71,11 @@ Example:
 Options are validated before the merge: an unknown key (top level, or
 inside extra_files/project_scoped/mappings/shell_history) is dropped with a
 did-you-mean hint rather than silently surviving as a dead field, and a
-non-table value for one of those four falls back to its default. A known
-key with a value outside its accepted range (currently just `picker`)
-likewise falls back to its default instead of being used as-is. All three
-are reported via vim.notify and again by :checkhealth cmdlog.
+known key with the wrong type, or a `picker` other than "telescope", "fzf"
+or "fzf-lua", likewise falls back to its default instead of being used
+as-is (`redact_patterns`, `risky_patterns` and the `mappings.*` keys also
+accept false). Both are reported via vim.notify and again by
+:checkhealth cmdlog.
 
 Available options:
 
@@ -171,7 +172,7 @@ subcommand.
     Show only commands marked as favorites.
 
 :Cmdlog full                                           *:Cmdlog-full*
-    Show favorites and full history.
+    Show favorites and full history, newest first.
     Duplicate commands are allowed.
 
 :Cmdlog nvim                                           *:Cmdlog-nvim*
@@ -179,8 +180,10 @@ subcommand.
     Only unique commands are shown; the latest occurrence is kept.
 
 :Cmdlog nvim-full                                      *:Cmdlog-nvim-full*
-    Show favorites first, then the full Neovim (:) command history,
-    including duplicates.
+    Show favorites first, then the Neovim (:) command history, unfiltered.
+    Neovim itself keeps only one history entry per command, so a repeat
+    only shows up when it is also a favorite or comes from
+    `extra_files.history`.
 
 :Cmdlog shell                                          *:Cmdlog-shell*
     Show favorites first, then shell history entries.
@@ -199,7 +202,7 @@ subcommand.
 
 :Cmdlog stats                                          *:Cmdlog-stats*
     Show commands sorted by usage frequency (most-used first), annotated
-    with "used Nx, last <date>".
+    with "used Nx, last <date>" (Telescope only).
 
 :Cmdlog risky test {command}                       *:Cmdlog-risky-test*
     Not a picker. Report which of the configured `risky_patterns` match
@@ -210,7 +213,7 @@ subcommand.
 
 :Cmdlog export [{path}]                                *:Cmdlog-export*
     Export favorites to a JSON file. {path} defaults to the favorites
-    file's own path with a ".export.json" suffix.
+    file's own path with ".json" replaced by ".export.json".
 
 :Cmdlog import {path}                                  *:Cmdlog-import*
     Import favorites from a JSON file, merging with the current list
@@ -284,7 +287,7 @@ moving the cursor down a list -- and the entries are not necessarily your
 own: shell history and `extra_files` are folded in.
 
 :!{shell-command}
-    Simulates shell command output for supported shells.
+    Runs the shell command and shows its output.
 
 :term[inal] [{cmd}]
     Runs {cmd} and shows its output; with no argument, notes that the
@@ -294,7 +297,8 @@ own: shell history and `extra_files` are folded in.
     Renders the help page via a headless Neovim instance.
 
 :lua {expr}
-    Evaluates {expr} in-process (no subprocess) and shows the result.
+    Runs {expr} and shows the result (in-process under Telescope, in a
+    headless Neovim under fzf-lua).
 
 Two things are refused even with `preview_execute = true`: an entry
 matching `risky_patterns`, and an argument that could end the command it
@@ -392,8 +396,10 @@ ORIGIN LABELS                                       *cmdlog-origin-labels*
 
 The combined pickers (:Cmdlog, :Cmdlog full) show where each non-favorite
 entry came from -- "nvim", "shell", or "extra" (from `extra_files`) --
-next to the command, using picker_utils' opts.label hook. Favorites are
-already distinguished by the ★ marker and carry no origin label.
+next to the command (Telescope only), using picker_utils' opts.label hook.
+Favorites are already distinguished by the ★ marker; in :Cmdlog they carry
+no origin label (in :Cmdlog full a favorite that is also in a history shows
+that history's label).
 
 ==============================================================================
 PRIVACY FILTER                                          *cmdlog-privacy*
