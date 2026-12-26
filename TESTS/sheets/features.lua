@@ -91,6 +91,7 @@ return {
     title = "A corrupt favorites, stats or errors file is backed up as .corrupt and nothing breaks",
     docs = "docs/FEATURES/FAVORITES.md",
   },
+  -- No sheet: fzf and fzf-lua are no dependencies of the suite; smoke_spec drives the backend with a stub.
   {
     id = "cmdlog.fzf",
     title = 'With picker = "fzf" every picker runs on fzf-lua instead of Telescope',
@@ -101,6 +102,7 @@ return {
     -- cmdlog.nvim/manual-checklist-run, section 7 of ALL/manual-test-checklists/cmdlog.md.
     perf = "manual:needs fzf-lua and the fzf program, which are no dependency of the suite",
   },
+  -- No sheet: only maps keys, smoke_spec checks the maps.
   {
     id = "cmdlog.keymaps",
     title = "keymaps maps a :Cmdlog subcommand to a key of your own, which which-key picks up",
@@ -108,6 +110,7 @@ return {
     docs = "docs/FEATURES/PICKER.md",
     perf = "skip:starts no process; it only maps keys to :Cmdlog subcommands (smoke_spec checks the maps)",
   },
+  -- No sheet: smoke_spec checks the remapping and the prompt title.
   {
     id = "cmdlog.picker-mappings",
     title = "Every picker key is remappable or switched off, and the prompt title shows the active ones",
