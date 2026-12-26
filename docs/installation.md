@@ -15,8 +15,8 @@ have to make while installing: which picker backend to pull in.
     if `picker = "telescope"` (the default)
   - [fzf-lua](https://github.com/ibhagwan/fzf-lua) — only if `picker = "fzf"`
 - [gitsuite.nvim](https://github.com/WKDSteve/gitsuite.nvim) — optional.
-  Backs `mappings.lazygit` (project picker only, default `<C-g>`) — opens a
-  lazygit float for the current project without it, the mapping notifies
+  Backs `mappings.lazygit` (project picker only, default `<C-g>`), which opens
+  a lazygit float for the current project; without it, the mapping notifies
   instead of erroring.
 
 Install the backend you configure, not both. `:checkhealth cmdlog` reports a

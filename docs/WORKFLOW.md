@@ -20,8 +20,9 @@ this repo, `:Cmdlog favorites` when you know you starred it.
 
 `:Cmdlog nvim` and `:Cmdlog shell` dedupe by command text and keep the
 most recent run — that's what you want when hunting for a specific
-command. `:Cmdlog nvim-full` / `:Cmdlog shell-full` / `:Cmdlog full`
-keep every occurrence in order, duplicates included. The only reason to
+command. `:Cmdlog shell-full` / `:Cmdlog full` keep every occurrence, newest
+first, duplicates included; `:Cmdlog nvim-full` filters nothing, but Neovim
+itself keeps only one `:` history entry per command. The only reason to
 reach for the `-full` variant is when the *repetition* is the thing you
 care about — "did I really run this five times today" — and even then
 `:Cmdlog stats` (below) usually answers that faster, since it's already
@@ -90,7 +91,7 @@ to search for.
 ## Export before a risky edit, import after a machine switch
 
 `:Cmdlog export` (no path) writes your current favorites to
-`<favorites path>.export.json` — a cheap safety net to run before you
+`favorites.export.json` next to it — a cheap safety net to run before you
 go tag-reorganizing a long list, since `<C-z>` only undoes the single
 most recent toggle, not a whole editing session.
 `:Cmdlog import <path>` merges a file back in additively (existing
@@ -116,7 +117,7 @@ only prevents the *next* one from landing in cmdlog's own stores.
 
 | You mostly want... | Use |
 |---|---|
-| Previews (`:edit`, `:help`, `:lua`, shell-output simulation) | Telescope |
+| Previews (`:edit`; with `preview_execute` also `:help`, `:lua`, shell output) | Telescope |
 | Known-error / risky-command highlighting | Telescope |
 | `<C-s>` cycling between sources mid-search | Telescope |
 | Fastest possible open/close, minimal UI | fzf-lua |

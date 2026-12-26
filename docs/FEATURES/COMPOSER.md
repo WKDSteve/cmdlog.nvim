@@ -13,9 +13,10 @@ is describing the pre-merge plugin, not this one.
 - **Module:** `cmdlog/bindings/usrcmds.lua` (`M.catalog`, `M.register`)
 - **Usercmds:** see the table below
 
-`M.catalog` is the single list every route, every picker keymap
-(`keymaps.*` in `setup()`) and `docs/BINDINGS.md` itself derive from —
-adding a subcommand means adding one entry here, nowhere else. Three routes,
+`M.catalog` is the single list the picker routes and the entry-point keymaps
+(`keymaps.*` in `setup()`) derive from — adding a subcommand means adding one
+entry here (and documenting it in `commands.md` and `BINDINGS.md`, which are
+written by hand). Three routes,
 `risky test`, `export` and `import`, are registered directly in `M.register()`
 instead of living in `M.catalog`: each takes an argument, unlike every catalog
 entry's zero-arg picker function, so they're kept out of the list that
@@ -42,8 +43,9 @@ entry's zero-arg picker function, so they're kept out of the list that
 The plain form of a history subcommand (`nvim`, `shell`, bare `:Cmdlog`)
 dedupes by command text, keeping the most recent occurrence — what you
 almost always want when hunting for "that command I ran earlier". The
-`-full` / `full` variant keeps every occurrence, in original order,
-including runs of the exact same command minutes apart. Reach for the
+`-full` / `full` variant keeps every occurrence, newest first, including runs
+of the exact same command minutes apart (not for Neovim's own `:` history,
+which keeps one entry per command). Reach for the
 `full` variant when the *repetition itself* is the thing you care about
 (e.g. "how many times did I actually run this today", cross-checked
 against `:Cmdlog stats`), not as the default way to browse history.

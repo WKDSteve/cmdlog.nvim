@@ -11,7 +11,8 @@ else in it.
 ## 1. Load your entries
 
 Plain strings, already deduplicated or ordered the way you want them shown.
-`core/utils.process_list` does the usual filtering and `unique` pass, and
+`core/utils.process_list` reverses a history list to newest-first and, with
+`unique = true`, deduplicates it, and
 `core/favorites.load()` gives the list that decides which entries get a `★`.
 
 ```lua
@@ -61,7 +62,8 @@ require("cmdlog.ui.mappings")(refresh_fn, delete_fn, opts)
   whatever source it came from. Omit it and `<C-x>` is simply not bound, which
   is what a picker with no meaningful delete target wants.
 - `opts` *(optional)* — `{ tag = true, reorder = true }`, both only meaningful
-  in the favorites picker: tags and manual order are stored per favorite.
+  in the favorites picker (tags and manual order are stored per favorite), or
+  `{ lazygit = true }` as the project picker passes it.
 
 Keys themselves come from `config.options.mappings`, so a user's remap or
 `false` applies to your picker without you doing anything.

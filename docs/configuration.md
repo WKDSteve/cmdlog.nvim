@@ -13,12 +13,13 @@ level, or inside `extra_files`, `project_scoped`, `mappings`, or
 `shell_history` -- is dropped with a did-you-mean hint (`mappings = {
 select = false, slect = "<C-s>" }` reports `mappings.slect (did you mean
 'mappings.select'?)`), instead of silently surviving the merge as a dead
-field with its default still in force. A non-table value for one of those
-four (`mappings = false`) falls back to its default instead of replacing
-the whole table. A known key with a value outside its accepted range --
-currently just `picker`, e.g. `picker = "sublime"` -- likewise falls back
-to its default instead of reaching `config.options` as-is. All three are
-reported once via `vim.notify` and again by `:checkhealth cmdlog`.
+field with its default still in force. A known key with the wrong type
+(`mappings = false`, `track_commands = "no"`, a numeric `mappings.select`),
+or a `picker` other than `"telescope"`, `"fzf"` or `"fzf-lua"`, likewise
+falls back to its default instead of reaching `config.options` as-is
+(`redact_patterns`, `risky_patterns` and the `mappings.*` keys also accept
+`false`). Both are reported once via `vim.notify` and again by
+`:checkhealth cmdlog`.
 
 ## The defaults at a glance
 
@@ -174,7 +175,8 @@ section.
 `:Cmdlog` and `:Cmdlog full` show where each non-favorite entry came from
 — `nvim`, `shell`, or `extra` (from `extra_files`) — next to the command,
 via `picker_utils`' `opts.label` hook. Favorites are already distinguished
-by the `★` marker and carry no origin label.
+by the `★` marker; in `:Cmdlog` they carry no origin label (in `:Cmdlog full`
+a favorite that is also in a history shows that history's label).
 
 On top of that, both pickers also insert a `── nvim history ──`-style
 divider row before each origin block's first entry (Telescope only, and
@@ -217,8 +219,8 @@ mapping notifies instead of erroring; every other mapping still works.
 ### Favorites export/import
 
 `:Cmdlog export [path]` writes the current favorites list to a JSON file
-(`path` defaults to the favorites file's own path with a `.export.json`
-suffix); `:Cmdlog import path` reads one back and merges it with the
+(`path` defaults to the favorites file's own path with `.json` replaced by
+`.export.json`); `:Cmdlog import path` reads one back and merges it with the
 current list (existing favorites kept, new ones appended, deduplicated).
 See `core/favorites.lua`'s `M.export`/`M.import`. Useful as a migration
 path between machines, or a manual backup before a risky edit.

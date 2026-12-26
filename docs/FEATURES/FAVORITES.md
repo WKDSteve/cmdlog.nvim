@@ -53,8 +53,8 @@ the option enabled.
 ## Export / import
 
 `:Cmdlog export [path]` writes the current favorites list to a JSON
-file — `path` defaults to the favorites file's own path with a
-`.export.json` suffix. `:Cmdlog import path` reads one back and merges
+file — `path` defaults to the favorites file's own path with `.json`
+replaced by `.export.json`. `:Cmdlog import path` reads one back and merges
 it with the current list: existing favorites are kept in place, new
 ones appended, duplicates dropped. The two are format-compatible with
 each other (import accepts anything export produced, or any hand-written

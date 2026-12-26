@@ -28,7 +28,7 @@ as a single `:Cmdlog [subcommand]` verb, built via
 | `:Cmdlog lua`           | Shows only Lua-mode command history, deduplicated                            |
 | `:Cmdlog stats`         | Shows commands sorted by usage frequency                                     |
 | `:Cmdlog risky test <command>` | Reports which `risky_patterns` match a given command line             |
-| `:Cmdlog export [path]` | Exports favorites to a JSON file (default: favorites path + `.export.json`)  |
+| `:Cmdlog export [path]` | Exports favorites to a JSON file (default: favorites path with `.json` replaced by `.export.json`)  |
 | `:Cmdlog import path`   | Imports favorites from a JSON file, merged with the current list             |
 
 `risky test`, `export` and `import` are registered directly in
