@@ -90,6 +90,8 @@ return function(refresh_fn, delete_fn, opts)
     if mappings.select then
       map("i", mappings.select, function()
         local selected = selected_entry()
+        -- a section divider: nothing to take, the list stays open
+        if selected and selected.value == false then return end
         actions.close(prompt_bufnr)
         if selected and selected.value then
           -- Feed the selected command back into the command-line

@@ -3991,9 +3991,14 @@ do
       return fav_i and hist_i and fav_i < hist_i
     end)()
   )
-  check("all_picker: opts.label tags the shell entry", captured.opts.label("shell cmd") == "shell")
-  check("all_picker: opts.label tags the extra entry", captured.opts.label("extra cmd") == "extra")
-  check("all_picker: opts.label leaves a favorite unlabeled", captured.opts.label("fav cmd") == nil)
+  local function row_label(cmd)
+    for i, e in ipairs(captured.entries) do
+      if e == cmd then return captured.opts.labels[i] end
+    end
+  end
+  check("all_picker: the shell row is labelled", row_label("shell cmd") == "shell")
+  check("all_picker: the extra row is labelled", row_label("extra cmd") == "extra")
+  check("all_picker: a favorite row has no label", row_label("fav cmd") == nil)
 
   check(
     "all_picker: delete adapter succeeds when nvim history has the entry",

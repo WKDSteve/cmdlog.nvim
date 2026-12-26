@@ -156,9 +156,9 @@ function M.all(spec)
 
     local combined = {}
     local set = {}
-    -- Tracks which non-favorite source an entry came from, for the picker's
-    -- origin label (opts.label below); first occurrence wins.
-    local source_of = {}
+    -- The origin label of each row, by its position in `combined`: with duplicates the same command stands in more
+    -- than one block. Favorite rows have none.
+    local origins = {}
     local sections = { { label = "favorites", count = #favs } }
 
     for _, f in ipairs(favs) do
@@ -173,7 +173,7 @@ function M.all(spec)
         if not (spec.unique and set[entry]) then
           table.insert(combined, entry)
           set[entry] = true
-          if source_of[entry] == nil or spec.unique then source_of[entry] = block.origin end
+          origins[#combined] = block.origin
           count = count + 1
         end
       end
@@ -185,9 +185,7 @@ function M.all(spec)
       fzf_prompt = spec.title .. "> ",
       -- Distinguishes nvim/shell/extra-file origin for entries that aren't
       -- favorites (favorites already carry the ★ marker).
-      label = function(cmd)
-        return source_of[cmd]
-      end,
+      labels = origins,
       -- "── nvim history ──" / "── shell history ──" divider rows at each
       -- block boundary (Telescope only, and only while the prompt is empty —
       -- see picker_utils' module doc), on top of the per-entry origin label.

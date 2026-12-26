@@ -61,6 +61,10 @@ end
 ---@return fun(entry: string|CmdlogSectionMarker): table
 local function make_entry_maker(favs, opts)
   return function(entry)
+    local row_label
+    if type(entry) == "table" and entry.__cmdlog_cmd then
+      entry, row_label = entry.__cmdlog_cmd, entry.__cmdlog_label
+    end
     if is_section_marker(entry) then
       ---@cast entry CmdlogSectionMarker
       local text = ("── %s "):format(entry.__cmdlog_section)
@@ -85,7 +89,7 @@ local function make_entry_maker(favs, opts)
     local is_fav = vim.tbl_contains(favs, entry)
     local is_bad = errors.is_known_bad(entry)
     local marker = is_bad and "✗ " or (is_fav and "★ " or "   ")
-    local suffix = opts.label and opts.label(entry)
+    local suffix = row_label or (opts.label and opts.label(entry))
     suffix = suffix and ("  [" .. suffix .. "]") or ""
 
     return {
@@ -171,7 +175,7 @@ end
 --- @param favs string[] List of favorite commands
 --- @param opts table Options: prompt_title, fzf_prompt, attach_mappings, actions.
 ---   `opts.label(entry)` may return an extra string appended to the display
----   (Telescope only). `opts.sections` (as returned by `M.section_dividers`)
+---   (Telescope only); `opts.labels[i]` is such a string for the i-th entry alone. `opts.sections` (as returned by `M.section_dividers`)
 ---   inserts non-selectable divider rows at the given 1-based indices into
 ---   `entries` (Telescope only). `opts.binds` names the picker-specific keys
 ---   `attach_mappings` binds (`{ delete, tag, cycle }`), for the title legend.
@@ -222,15 +226,16 @@ function M.open_picker(entries, favs, opts)
   -- branch above (and anything the caller does with it) never sees them.
   ---@type (string|CmdlogSectionMarker)[]
   local results = entries
-  if opts.sections and #opts.sections > 0 then
+  if (opts.sections and #opts.sections > 0) or opts.labels then
     results = {}
     local label_at = {}
-    for _, section in ipairs(opts.sections) do
+    for _, section in ipairs(opts.sections or {}) do
       label_at[section.at] = section.label
     end
     for i, entry in ipairs(entries) do
       if label_at[i] then table.insert(results, { __cmdlog_section = label_at[i] }) end
-      table.insert(results, entry)
+      local label = opts.labels and opts.labels[i]
+      table.insert(results, label and { __cmdlog_cmd = entry, __cmdlog_label = label } or entry)
     end
   end
 
