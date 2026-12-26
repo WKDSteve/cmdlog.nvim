@@ -99,8 +99,8 @@ retroactive count from pre-existing history.
 ## `extra_files`: folding in your own history files
 
 Plain-text files (one command per line) folded into the pickers as
-additional read-only sources — no favorites/tags/delete support for
-these entries, just listed alongside Neovim/shell history.
+additional read-only sources — their files are never changed (no delete),
+the entries are listed alongside Neovim/shell history.
 `extra_files.history` entries are folded into the Neovim-history-based
 pickers (`nvim`, `nvim-full`) and the combined pickers (bare `:Cmdlog`,
 `:Cmdlog full`); `extra_files.all` entries only into the latter.

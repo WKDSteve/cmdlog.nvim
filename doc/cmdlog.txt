@@ -376,8 +376,8 @@ EXTRA FILES                                            *cmdlog-extra-files*
 
 Set the `extra_files` option to fold your own plain-text command files
 (one command per line) into the pickers as additional read-only history
-sources -- no favorites/tags/delete support, just listed alongside
-Neovim/shell history:
+sources -- their files are never changed (no delete), they are listed
+alongside Neovim/shell history:
 
     lua require("cmdlog").setup({
       extra_files = {

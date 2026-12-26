@@ -152,8 +152,8 @@ to `false` (or `{}`) to disable.
 ### `extra_files`
 
 Folds your own plain-text command files (one command per line) into the
-pickers as additional read-only history sources — no favorites/tags/delete
-support for these entries, just listed alongside Neovim/shell history:
+pickers as additional read-only history sources — their files are never
+changed (no delete), the entries are listed alongside Neovim/shell history:
 
 ```lua
 require("cmdlog").setup({
