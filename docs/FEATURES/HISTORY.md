@@ -42,6 +42,15 @@ removes exactly that command, and every identical copy of it; other commands
 that start with the same line stay. zsh history is read with and without
 `EXTENDED_HISTORY`.
 
+bash, ksh and csh histories with timestamps (`#1700000000` lines) are listed line
+by line, so a command of several lines shows as several entries. Lines which
+share one timestamp are never deleted one by one — that would cut `fi` or `done`
+out of every such block. A matching line which has its timestamp to itself is
+deleted, and so is one above the first timestamp or in a file without any, as
+bash reads each of those as an entry of its own. When only lines inside such a
+block match, deleting is refused; when there are both kinds, the message says how
+many lines stayed. To remove a block, edit the history file yourself.
+
 `opts.shell_history_path` overrides auto-detection with a custom path, if a
 file exists there. It also
 stands in for auto-detection when that finds nothing — common on Windows,

@@ -27,13 +27,17 @@ local function delete_from_nvim_history(cmd, on_done)
 end
 
 --- Swaps argument order: `shell.delete_entry` takes `(cmd, opts, on_done)`,
---- the picker mappings call `(cmd, on_done, opts)`.
+--- the picker mappings call `(cmd, on_done, opts)`. A success can come with a
+--- note on what stayed in the file; the mappings drop it, so it is shown here.
 ---@param cmd string
 ---@param on_done fun(ok: boolean, err: string|nil)
 ---@param opts? { skip_confirm?: boolean }
 ---@return nil
 local function delete_from_shell_history(cmd, on_done, opts)
-  shell_mod.delete_entry(cmd, opts, on_done)
+  shell_mod.delete_entry(cmd, opts, function(ok, err)
+    if ok and err then notify.warn(err) end
+    on_done(ok, err)
+  end)
 end
 
 ---@internal
@@ -63,6 +67,8 @@ local function delete_from_any_history(cmd, on_done, opts)
       return
     end
     local nvim_ok = history_mod.delete_entry(cmd)
+    -- deleted from the shell file, but not every line that reads the same
+    if shell_ok and shell_err then notify.warn(shell_err) end
     if nvim_ok or shell_ok then
       -- deleted from Neovim's history only: the entry is still in the shell file, say so
       if not shell_ok and not nothing_to_delete(shell_err) then
