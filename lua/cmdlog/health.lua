@@ -94,6 +94,18 @@ function M.check()
   end
 
   local shell = require("cmdlog.core.shell")
+  local configured = config.options.shell_history_path
+  if type(configured) == "string" and configured ~= "default" and configured ~= "" then
+    local expanded = require("lib.nvim.cross.fs.expand_path")(configured)
+    if vim.fn.filereadable(expanded) ~= 1 then
+      warn(
+        ("shell_history_path '%s' is not a readable file, the detected history is used instead"):format(
+          expanded
+        ),
+        { "Fix the path, or set shell_history_path = 'default'" }
+      )
+    end
+  end
   local shell_name = shell.get_shell_name()
   if shell_name ~= "" then
     ok("Detected shell: " .. shell_name)
