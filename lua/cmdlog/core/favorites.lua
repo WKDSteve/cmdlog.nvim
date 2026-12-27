@@ -359,6 +359,11 @@ function M.import(path)
     notify.error(("Cannot import: '%s' is not valid JSON"):format(target))
     return false
   end
+  -- an object has no list entries: it would "import" nothing and report success
+  if not vim.islist(decoded) then
+    notify.error(("Cannot import: '%s' is not a list of commands"):format(target))
+    return false
+  end
 
   local total = 0
   local ok = update(function(favs)
