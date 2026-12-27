@@ -671,7 +671,10 @@ do
       raw = { ": 1609459200:0;git status", ": 1609459201:0;ls -la" },
       want = { "git status", "ls -la" },
     },
-    bash = { raw = { "#1609459200", "git status", "ls -la" }, want = { "git status", "ls -la" } },
+    bash = {
+      raw = { "#1609459200", "git status", "#1609459201", "ls -la" },
+      want = { "git status", "ls -la" },
+    },
     ksh = { raw = { "#1609459200", "git status" }, want = { "git status" } },
     fish = {
       raw = { "- cmd: git status", "  when: 1609459200", '- cmd: echo \\"hi\\"' },
@@ -749,8 +752,9 @@ do
     {
       file = ".bash_history",
       home = ".zsh_history",
-      raw = { "#1609459200", "git status", "ls -la" },
+      raw = { "#1609459200", "git status", "#1609459201", "ls -la" },
       want = { "git status", "ls -la" },
+      removed = 2, -- the command and its date
     },
     {
       file = "fish_history",
@@ -794,7 +798,7 @@ do
     local left = vim.fn.readfile(dir .. "/" .. case.file)
     check(
       "shell_history_path " .. case.file .. ", unknown SHELL: delete_entry removes its line",
-      done == true and #left == #case.raw - 1,
+      done == true and #left == #case.raw - (case.removed or 1),
       vim.inspect(left)
     )
 
@@ -1883,13 +1887,6 @@ do
       "bash: its date",
       { "#1", "a", "#2", "b", "#3", "c" },
       { "#1", "a", "#3", "c" },
-      "b",
-    },
-    {
-      "/bin/bash",
-      "bash: not the date of the lines that stay",
-      { "#1", "a", "#2", "b", "b2" },
-      { "#1", "a", "#2", "b2" },
       "b",
     },
   }) do

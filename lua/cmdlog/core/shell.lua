@@ -516,11 +516,44 @@ local function line_matches_command(fmt, line, cmd)
   return fmt.matches(line, cmd)
 end
 
+--- The lines which stand with others below one date line, by index. bash keeps a command of several
+--- lines that way, but so are commands saved under one date: which of the two it is cannot be told,
+--- so no line of such a block is deleted on its own. Lines above the first date line (all of them in
+--- a file without dates) are entries of their own, as bash reads them.
+---@internal
+---@param lines string[]
+---@param stamp string
+---@return table<integer, boolean>
+local function lines_sharing_a_stamp(lines, stamp)
+  local shared = {}
+  local first -- the first line below the latest date line
+  local function close(last)
+    if first and last > first then
+      for i = first, last do
+        shared[i] = true
+      end
+    end
+  end
+  for i, line in ipairs(lines) do
+    if line:match(stamp) then
+      close(i - 1)
+      first = i + 1
+    end
+  end
+  close(#lines)
+  return shared
+end
+
 --- Deletes every occurrence of `cmd` from the detected shell's history file.
 --- This rewrites the file on disk, so a confirmation prompt is shown unless
 --- `opts.skip_confirm` is set. Async: `on_done(ok, err)` fires once the
 --- (possible) confirmation dialog resolves, since cmdlog.ui.confirm.ask is
 --- callback-based.
+---
+--- In a file with date lines (bash, ksh, csh), a matching line which shares its
+--- date with other lines stays. When every match is such a line, nothing is
+--- written and `ok` is false; when only some are, the others are deleted, `ok`
+--- is true and `err` says how many lines were left.
 ---@param cmd string
 ---@param opts? { skip_confirm?: boolean }
 ---@param on_done fun(ok: boolean, err: string|nil)
@@ -555,7 +588,7 @@ function M.delete_entry(cmd, opts, on_done)
   --- against the current text right before overwriting, don't write a
   --- stale scan).
   ---@internal
-  ---@return { kept: string[], removed: integer }|nil scan
+  ---@return { kept: string[], removed: integer, left: integer }|nil scan
   ---@return string|nil err
   local function scan()
     local ok, lines = pcall(vim.fn.readfile, path)
@@ -566,8 +599,9 @@ function M.delete_entry(cmd, opts, on_done)
     -- the entry above, and the rest of a multi-line zsh command would become
     -- a command of its own. Not for a user format, which only `matches` knows.
     local fmt = M.custom_matcher() and PLAIN or format_of(shell, lines)
+    local shared = fmt.stamp and lines_sharing_a_stamp(lines, fmt.stamp) or {}
     local kept = {}
-    local removed = 0
+    local removed, left = 0, 0
     local dropping = false
     for i, line in ipairs(lines) do
       local continuation = is_continuation(fmt, lines, i)
@@ -580,26 +614,33 @@ function M.delete_entry(cmd, opts, on_done)
           matched = line_matches_command(fmt, line, cmd)
         end
       end
+      if matched and shared[i] then
+        left = left + 1
+        matched = false
+      end
       if matched then
         removed = removed + 1
         dropping = true
-        -- The date line only when it dates nothing else: bash keeps a
-        -- multi-line command as several lines below one date.
-        local following = lines[i + 1]
-        if
-          fmt.stamp
-          and kept[#kept]
-          and kept[#kept]:match(fmt.stamp)
-          and (not following or following:match(fmt.stamp))
-        then
-          kept[#kept] = nil
-        end
+        -- its date line goes with it: a line that is removed has one to itself
+        if fmt.stamp and kept[#kept] and kept[#kept]:match(fmt.stamp) then kept[#kept] = nil end
       elseif not (dropping and continuation) then
         dropping = false
         table.insert(kept, line)
       end
     end
-    return { kept = kept, removed = removed }, nil
+    return { kept = kept, removed = removed, left = left }, nil
+  end
+
+  ---@internal
+  --- Why a scan that removes nothing does so.
+  ---@param result { left: integer }
+  ---@return string
+  local function nothing_removed(result)
+    if result.left == 0 then return "not found in " .. path end
+    return ("not deleted from %s: %d matching line(s) share a timestamp with other lines and may be part of a longer command"):format(
+      path,
+      result.left
+    )
   end
 
   local first, scan_err = scan()
@@ -608,7 +649,7 @@ function M.delete_entry(cmd, opts, on_done)
     return
   end
   if first.removed == 0 then
-    on_done(false, "not found in " .. path)
+    on_done(false, nothing_removed(first))
     return
   end
 
@@ -619,7 +660,7 @@ function M.delete_entry(cmd, opts, on_done)
       return
     end
     if fresh.removed == 0 then
-      on_done(false, "not found in " .. path)
+      on_done(false, nothing_removed(fresh))
       return
     end
 
@@ -628,7 +669,17 @@ function M.delete_entry(cmd, opts, on_done)
       on_done(false, tostring(err_write))
       return
     end
-    on_done(true)
+    if fresh.left == 0 then
+      on_done(true)
+      return
+    end
+    on_done(
+      true,
+      ("%d matching line(s) left in %s: they share a timestamp with other lines and may be part of a longer command"):format(
+        fresh.left,
+        path
+      )
+    )
   end
 
   if opts.skip_confirm then
@@ -639,12 +690,17 @@ function M.delete_entry(cmd, opts, on_done)
   -- cmdlog.ui.confirm answers through lib.nvim's shared dialog (a "no" unless the
   -- user said yes; vim.ui.select when the dialog cannot open) -- every other
   -- function in this module reads shell history without it.
+  local question = ("Delete %d occurrence(s) of '%s' from shell history file?\n%s"):format(
+    first.removed,
+    cmd,
+    path
+  )
+  if first.left > 0 then
+    question = question
+      .. ("\n%d more stay: they share a timestamp with other lines."):format(first.left)
+  end
   require("cmdlog.ui.confirm").ask({
-    question = ("Delete %d occurrence(s) of '%s' from shell history file?\n%s"):format(
-      first.removed,
-      cmd,
-      path
-    ),
+    question = question,
     on_answer = function(yes)
       if not yes then
         on_done(false, "cancelled")

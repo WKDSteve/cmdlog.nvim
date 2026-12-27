@@ -375,6 +375,12 @@ after a confirmation) rewrites one. A command written over several lines (zsh,
 PSReadLine) is one entry, listed whole. Deleting it removes exactly that command
 and its identical copies.
 
+In a bash, ksh or csh history with timestamps, lines which share one
+timestamp are not deleted one by one (they can be one command, and `fi` would
+go out of every such block). Only matching lines which have a timestamp to
+themselves, or stand above the first one, are deleted; the message says how
+many stayed, or that deleting was refused.
+
 ==============================================================================
 EXTRA FILES                                            *cmdlog-extra-files*
 
