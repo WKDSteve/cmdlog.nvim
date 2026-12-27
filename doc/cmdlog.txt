@@ -45,9 +45,11 @@ FEATURES                                               *cmdlog-features*
 ==============================================================================
 REQUIREMENTS                                           *cmdlog-requirements*
 
+Neovim 0.11 or newer.
+
 Required plugins:
 
-- lib.nvim              (required: the :Cmdlog command layer is built on
+- lib.nvim             (required: the :Cmdlog command layer is built on
                           lib.nvim.bindings.usercmd.composer; also supplies the
                           cross-platform fs/notify/job helpers)
 - telescope.nvim        (required when picker = "telescope")
