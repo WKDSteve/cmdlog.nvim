@@ -32,8 +32,8 @@ With it off, the preview shows the command line and why it was not run:
 - `:lua <expr>` — runs the expression and shows the result (in-process under
   Telescope, in a headless Neovim under fzf-lua)
 
-A `:!` or `:term` preview gets no input and is stopped after 10 seconds, or
-when the picker closes.
+Under Telescope a `:!` or `:term` preview gets no input and is stopped after 10
+seconds, or when the picker closes. Under fzf-lua these two are not previewed.
 
 The default is off because previewing is a browse action — you move the
 cursor down a list — and the entries are not necessarily your own: shell

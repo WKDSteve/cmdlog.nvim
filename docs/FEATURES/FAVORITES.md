@@ -62,8 +62,9 @@ JSON array of command strings) — useful as a manual backup before a
 risky edit, or to carry favorites from a laptop to a workstation.
 
 Import refuses a file that is not a list (a JSON object, for example). Export
-writes nothing when the favorites file cannot be read or holds no readable
-favorites, so an earlier export is not overwritten with an empty list.
+writes nothing when the favorites file cannot be read, or is broken and holds no
+readable favorite, so a broken file does not replace an earlier export with an
+empty list. An empty favorites list is exported as such.
 
 - **Module:** `cmdlog/core/favorites.lua` (`M.export`, `M.import`)
 - **Usercmds:** `:Cmdlog export [path]`, `:Cmdlog import path`
