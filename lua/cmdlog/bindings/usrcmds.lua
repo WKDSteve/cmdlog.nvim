@@ -91,6 +91,42 @@ local function handler(entry)
   end
 end
 
+--- `:Cmdlog export`. A file that is there under a typed path is replaced only after a question, or with `!`;
+--- with nobody to answer nothing is written. The default path is the export's own file and is written again
+--- without one.
+---@internal
+---@param path string|nil
+---@param force boolean|nil
+---@return nil
+local function export(path, force)
+  local favorites = require("cmdlog.core.favorites")
+  if force or not path or path == "" then
+    favorites.export(path)
+    return
+  end
+  -- Absolute before asking: the answer comes later, maybe after a `:cd`.
+  local target = vim.fn.fnamemodify(require("lib.nvim.cross.fs.expand_path")(path), ":p")
+  local stat = (vim.uv or vim.loop).fs_stat(target)
+  if not stat or stat.type == "directory" then
+    favorites.export(path)
+    return
+  end
+  if #vim.api.nvim_list_uis() == 0 then
+    require("lib.nvim.notify.safe")
+      .create_safe("[cmdlog.nvim]")
+      .warn(("Nothing exported: %s exists (:Cmdlog! export overwrites)"):format(target))
+    return
+  end
+  require("lib.nvim.ui.dialog").yesno(
+    "Overwrite the existing file?\n" .. target,
+    "overwrite",
+    function(yes)
+      if yes then favorites.export(target) end
+    end,
+    { kind = "danger" }
+  )
+end
+
 --- Registers `:Cmdlog` and every subcommand in `M.catalog`, plus three
 --- routes kept out of the catalog (`risky test`, `export`, `import`): each
 --- consumes an argument, unlike every catalog entry's zero-arg picker
@@ -129,11 +165,12 @@ function M.register()
 
   routes[#routes + 1] = {
     path = { "export" },
-    desc = "Export favorites to a JSON file (default: favorites path + .export.json)",
+    desc = "Export favorites to a JSON file (default: favorites path + .export.json; ! overwrites without asking)",
+    bang = true,
     -- a path may hold blanks: `export my favs.json` must not overwrite a file "my"
     args = { { name = "path", type = "PATH", optional = true, greedy = true } },
     run = function(ctx)
-      require("cmdlog.core.favorites").export(ctx.args.path)
+      export(ctx.args.path, ctx.bang)
     end,
   }
 

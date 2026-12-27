@@ -217,7 +217,8 @@ subcommand.
     Export favorites to a JSON file. {path} defaults to the favorites
     file's own path with ".json" replaced by ".export.json".
     Nothing is written when the favorites file cannot be read, or is broken
-    and holds no readable favorite.
+    and holds no readable favorite. A file that is there under a given {path}
+    is replaced only after a question; `:Cmdlog! export {path}` does not ask.
 
 :Cmdlog import {path}                                  *:Cmdlog-import*
     Import favorites from a JSON file, merging with the current list
