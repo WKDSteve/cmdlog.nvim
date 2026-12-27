@@ -265,7 +265,8 @@ cursor down a list — and because the entries are not necessarily your own.
 `extra_files` folds arbitrary plain-text files in as history sources, and
 shell history is folded in too. With execution on, arrowing past
 `:!rm -rf build` runs it, past `:lua vim.fn.delete(x)` deletes `x` again,
-past `:term <cmd>` spawns it.
+past `:term <cmd>` spawns it. A `:!` or `:term` preview gets no input and is
+stopped after 10 seconds, or when the picker closes.
 
 Turn it on if you want the output previews back:
 
