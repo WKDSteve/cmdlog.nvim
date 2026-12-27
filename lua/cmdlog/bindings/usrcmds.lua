@@ -123,12 +123,15 @@ function M.register()
     run = function(ctx)
       require("cmdlog.ui.risky_test").report(table.concat(ctx.rest or {}, " "))
     end,
+    -- the words after it are the command to test
+    strict = false,
   }
 
   routes[#routes + 1] = {
     path = { "export" },
     desc = "Export favorites to a JSON file (default: favorites path + .export.json)",
-    args = { { name = "path", type = "PATH", optional = true } },
+    -- a path may hold blanks: `export my favs.json` must not overwrite a file "my"
+    args = { { name = "path", type = "PATH", optional = true, greedy = true } },
     run = function(ctx)
       require("cmdlog.core.favorites").export(ctx.args.path)
     end,
@@ -137,7 +140,7 @@ function M.register()
   routes[#routes + 1] = {
     path = { "import" },
     desc = "Import favorites from a JSON file, merging with the current list",
-    args = { { name = "path", type = "PATH" } },
+    args = { { name = "path", type = "PATH", greedy = true } },
     run = function(ctx)
       require("cmdlog.core.favorites").import(ctx.args.path)
     end,
@@ -145,6 +148,8 @@ function M.register()
 
   composer.verb("Cmdlog", {
     desc = "Command history pickers",
+    -- A word no argument takes is refused instead of dropped.
+    strict = true,
     default = default_run,
     routes = routes,
   })
