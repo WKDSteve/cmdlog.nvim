@@ -290,6 +290,7 @@ end
 ---@field parse_line fun(line: string): string|nil  The command a raw history line holds, if any
 ---@field matches fun(line: string, cmd: string): boolean  Whether a raw line parses to `cmd`
 ---@field continues? fun(line: string, prev: string): boolean  Whether `line` is more of the entry `prev` belongs to
+---@field joins? boolean  Whether those lines are part of the command, not data about it
 ---@field stamp? string  Pattern of a line that dates the entry below it
 ---@field detect? fun(lines: string[]): Cmdlog.ShellFormat  The format of this file, for a shell that writes several
 
@@ -336,6 +337,7 @@ local ZSH_WITH_STAMPS = {
     return line:match(ZSH_EXTENDED) == cmd
   end,
   continues = zsh_continues,
+  joins = true,
 }
 
 --- zsh's default: the command alone, a `;` in it included.
@@ -344,6 +346,7 @@ local ZSH_PLAIN = {
   parse_line = PLAIN.parse_line,
   matches = PLAIN.matches,
   continues = zsh_continues,
+  joins = true,
 }
 
 --- Parsing a history file and finding the raw line of a parsed command are two
@@ -394,6 +397,7 @@ local SHELLS = {
     continues = function(_, prev)
       return prev:sub(-1) == "`"
     end,
+    joins = true,
   },
 }
 SHELLS.ksh = SHELLS.bash
@@ -415,6 +419,23 @@ end
 ---@return boolean
 local function is_continuation(fmt, lines, i)
   return i > 1 and fmt.continues ~= nil and fmt.continues(lines[i], lines[i - 1])
+end
+
+--- The command of the entry that starts at line `i`, whole: a multi-line one with its line breaks, so
+--- that commands which share their first line stay apart. The lines stand as the file holds them.
+---@param fmt Cmdlog.ShellFormat
+---@param lines string[]
+---@param i integer
+---@return string|nil
+local function entry_command(fmt, lines, i)
+  local cmd = fmt.parse_line(lines[i])
+  if not cmd or not fmt.joins then return cmd end
+  local last = i
+  while last < #lines and is_continuation(fmt, lines, last + 1) do
+    last = last + 1
+  end
+  if last == i then return cmd end
+  return cmd .. "\n" .. table.concat(lines, "\n", i + 1, last)
 end
 
 --- Every command read from the detected shell's history file, parsed per that
@@ -469,8 +490,8 @@ function M.get_shell_history()
   end
 
   local fmt = format_of(shell, lines)
-  for i, line in ipairs(lines) do
-    local cmd = not is_continuation(fmt, lines, i) and fmt.parse_line(line)
+  for i = 1, #lines do
+    local cmd = not is_continuation(fmt, lines, i) and entry_command(fmt, lines, i)
     if cmd and cmd ~= "" then table.insert(history, cmd) end
   end
 
@@ -550,7 +571,16 @@ function M.delete_entry(cmd, opts, on_done)
     local dropping = false
     for i, line in ipairs(lines) do
       local continuation = is_continuation(fmt, lines, i)
-      if not continuation and line_matches_command(fmt, line, cmd) then
+      local matched = false
+      if not continuation then
+        -- a user format matches line by line: it is PLAIN here, which joins nothing
+        if fmt.joins then
+          matched = entry_command(fmt, lines, i) == cmd
+        else
+          matched = line_matches_command(fmt, line, cmd)
+        end
+      end
+      if matched then
         removed = removed + 1
         dropping = true
         -- The date line only when it dates nothing else: bash keeps a

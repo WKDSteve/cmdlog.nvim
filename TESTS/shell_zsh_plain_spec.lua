@@ -13,7 +13,7 @@ return function(H)
 
   H.eq(
     table.concat(shell.get_shell_history(), "|"),
-    "git status|cd /tmp; ls|for i in 1; do\\",
+    "git status|cd /tmp; ls|for i in 1; do\\\necho $i; done",
     "every command, whole; the rest of a multi-line one is no command of its own"
   )
 

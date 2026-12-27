@@ -193,14 +193,31 @@ function M.open_picker(entries, favs, opts)
     -- would corrupt that value. Marker/tag/risky decoration is therefore
     -- Telescope-only.
     local fzf = require("fzf-lua")
-    fzf.fzf_exec(entries, {
+    -- fzf-lua takes one line per row: an entry with a line break is shown with a sign there, and
+    -- the row stands for the whole entry again in the preview and the default action
+    local rows, whole = entries, {}
+    for i, entry in ipairs(entries) do
+      local row = entry:gsub("\n", "⏎")
+      if row ~= entry then
+        if rows == entries then rows = vim.list_extend({}, entries) end
+        rows[i], whole[row] = row, entry
+      end
+    end
+    local preview = require("cmdlog.ui.fzf-previewer").command_previewer()
+    fzf.fzf_exec(rows, {
       prompt = opts.fzf_prompt or ":commands> ",
       -- `previewer = fn` no longer exists; the function form of the
       -- top-level `preview` key runs it as content, not as a shell
       -- command. `command_previewer()` returns a command string, so it
       -- needs the { fn, type = "cmd" } form (stringify_cmd, not
       -- stringify_data -- see fzf-lua/previewer/init.lua's normalize_spec).
-      preview = { fn = require("cmdlog.ui.fzf-previewer").command_previewer(), type = "cmd" },
+      preview = {
+        fn = function(items, ...)
+          local row = type(items) == "table" and items[1] or items
+          return preview(whole[row] or row, ...)
+        end,
+        type = "cmd",
+      },
       actions = opts.actions or {
         -- Feeds the entry back onto the command-line, same as the
         -- Telescope backend's `mappings.select` (ui/mappings.lua) -- never
@@ -210,7 +227,7 @@ function M.open_picker(entries, favs, opts)
         -- auto-exec (SEC-50: a preview -- and a picker's default action --
         -- reads, it does not run).
         ["default"] = function(selected)
-          if selected[1] then M.feed_cmdline(selected[1]) end
+          if selected[1] then M.feed_cmdline(whole[selected[1]] or selected[1]) end
         end,
       },
     })
