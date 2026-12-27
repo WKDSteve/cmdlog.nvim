@@ -12,6 +12,7 @@ local utils = require("cmdlog.core.utils")
 local process_list = utils.process_list
 local picker_utils = require("cmdlog.ui.picker_utils")
 local cycle = require("cmdlog.ui.cycle")
+local notify = require("lib.nvim.notify.safe").create_safe("[cmdlog.nvim]")
 
 local M = {}
 
@@ -36,6 +37,15 @@ local function delete_from_shell_history(cmd, on_done, opts)
 end
 
 ---@internal
+--- Whether `err` of `shell.delete_entry` only says that the shell history does not hold the entry.
+---@param err string|nil
+---@return boolean
+local function nothing_to_delete(err)
+  return err ~= nil
+    and (err:find("^not found in ") ~= nil or err == "no shell history file detected")
+end
+
+---@internal
 --- Best-effort delete across both underlying history sources: a combined-view
 --- entry might originate from Neovim's `:` history, the shell history file, or
 --- both. Neither call prompts/errors when `cmd` isn't found in that source.
@@ -54,6 +64,14 @@ local function delete_from_any_history(cmd, on_done, opts)
     end
     local nvim_ok = history_mod.delete_entry(cmd)
     if nvim_ok or shell_ok then
+      -- deleted from Neovim's history only: the entry is still in the shell file, say so
+      if not shell_ok and not nothing_to_delete(shell_err) then
+        notify.warn(
+          ("Removed from Neovim's history only, the shell history is unchanged: %s"):format(
+            tostring(shell_err)
+          )
+        )
+      end
       on_done(true)
     else
       on_done(false, shell_err)
