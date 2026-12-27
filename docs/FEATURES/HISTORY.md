@@ -37,8 +37,10 @@ history, with per-shell path detection:
   (outside Windows: `~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt`)
 
 A command written over several lines (zsh: `\` at the line end, PSReadLine: a
-backtick) is listed by its first line and deleted with all of them. zsh history
-is read with and without `EXTENDED_HISTORY`.
+backtick) is one entry, listed whole (a line break shows as `⏎`). Deleting it
+removes exactly that command, and every identical copy of it; other commands
+that start with the same line stay. zsh history is read with and without
+`EXTENDED_HISTORY`.
 
 `opts.shell_history_path` overrides auto-detection with a custom path, if a
 file exists there. It also

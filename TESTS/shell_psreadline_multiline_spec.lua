@@ -23,14 +23,21 @@ return function(H)
   end
 
   vim.fn.writefile(lines, file)
-  H.eq(table.concat(shell.get_shell_history(), "|"), "if ($a) {`|}|gci", "one entry per command")
+  H.eq(
+    table.concat(shell.get_shell_history(), "|"),
+    "if ($a) {`\n  ls`\n}|}|gci",
+    "one entry per command"
+  )
 
   local done, left = delete("}")
   H.eq(done, true, "a command of its own is deleted")
   H.eq(left, "if ($a) {`|  ls`|}|gci", "the closing brace of the block stays")
 
   vim.fn.writefile(lines, file)
-  done, left = delete("if ($a) {`")
+  done = delete("if ($a) {`")
+  H.eq(done, false, "the first line alone names no command")
+
+  done, left = delete("if ($a) {`\n  ls`\n}")
   H.eq(done, true, "a multi-line command is deleted")
   H.eq(left, "}|gci", "with all of its lines")
 

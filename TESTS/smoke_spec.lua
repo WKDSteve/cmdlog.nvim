@@ -1876,7 +1876,7 @@ do
       "zsh: the rest of a multi-line command",
       { ": 1:0;a", ": 2:0;for i in 1; do\\", "echo $i\\", "done", ": 3:0;c" },
       { ": 1:0;a", ": 3:0;c" },
-      "for i in 1; do\\",
+      "for i in 1; do\\\necho $i\\\ndone",
     },
     {
       "/bin/bash",
