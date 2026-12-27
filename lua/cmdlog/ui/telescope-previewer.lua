@@ -8,9 +8,13 @@
 local previewers = require("telescope.previewers")
 local job = require("lib.nvim.system.job")
 local policy = require("cmdlog.ui.preview_policy")
+local autocmd = require("lib.nvim.bindings.autocmd")
 local vim = vim
 
 local M = {}
+
+--- Milliseconds a previewed `:!` / `:term` command may run before it is stopped.
+M.timeout_ms = 10000
 
 ---@internal
 ---Replace the preview buffer's contents, if it is still around. A preview
@@ -108,17 +112,41 @@ local function stream_shell(bufnr, cmdline)
     end
   end
 
+  local running = true
+
   -- jobstart raises for a shell that does not exist (ERR-01: a spawn is a
   -- system boundary), and telescope does not pcall its previewer.
+  -- No stdin: nobody can type into a preview, and `:!sort` would wait for ever.
   local ok, started = pcall(vim.fn.jobstart, cmdline, {
+    stdin = "null",
     on_stdout = sink(""),
     on_stderr = sink("Error: "),
+    on_exit = function()
+      running = false
+    end,
   })
   if not ok then
     append(bufnr, "Error: " .. tostring(started))
+    return
   elseif started <= 0 then
     append(bufnr, "Error: could not start the shell for: " .. cmdline)
+    return
   end
+
+  local function stop()
+    if not running then return false end
+    running = false
+    pcall(vim.fn.jobstop, started)
+    return true
+  end
+
+  -- the preview buffer goes with the picker: so does what still runs for it
+  autocmd.create("BufUnload", function()
+    stop()
+  end, { buffer = bufnr, once = true, desc = "Stop the previewed command" })
+  vim.defer_fn(function()
+    if stop() then append(bufnr, ("Preview stopped after %g s."):format(M.timeout_ms / 1000)) end
+  end, M.timeout_ms)
 end
 
 --- Returns the Telescope buffer previewer.
