@@ -49,6 +49,10 @@ focus or is suspended), so a killed Neovim loses at most those. Several
 Neovim instances can share the files: each write reads the file again under a
 lock (`.<name>.lock` beside it) and adds its own changes to it.
 
+A file that is broken is copied to `<name>.corrupt` (then `.corrupt.2`, …)
+before it is written again. If it cannot be read or copied, it stays as it is,
+and changes to it are not saved; a message says so.
+
 ## Options in detail
 
 ### `mappings`

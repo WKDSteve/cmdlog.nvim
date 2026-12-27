@@ -216,10 +216,13 @@ subcommand.
 :Cmdlog export [{path}]                                *:Cmdlog-export*
     Export favorites to a JSON file. {path} defaults to the favorites
     file's own path with ".json" replaced by ".export.json".
+    Nothing is written when the favorites file cannot be read or holds no
+    readable favorites.
 
 :Cmdlog import {path}                                  *:Cmdlog-import*
     Import favorites from a JSON file, merging with the current list
-    (existing favorites kept, new ones appended, deduplicated).
+    (existing favorites kept, new ones appended, deduplicated). A file
+    that is not a list is refused.
 
 ==============================================================================
 PICKER USAGE                                           *cmdlog-usage*
