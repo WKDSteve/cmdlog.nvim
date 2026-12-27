@@ -101,6 +101,7 @@ local last_toggle = nil
 ---@param target string  the expanded favorites path
 ---@return string[]|nil favorites  nil when there is a file that cannot be read
 ---@return string|nil err  set when `target` must not be rewritten: it is corrupt and has no backup
+---@return boolean|nil corrupt  set when the file does not hold what was returned
 local function read_favorites(target)
   local source = readable_source(target)
   if store.is_missing(source) then return {} end
@@ -124,12 +125,13 @@ local function read_favorites(target)
         ("Favorites file '%s' is corrupt and could not be backed up: %s"):format(source, backup_err)
       )
       -- a save writes `target`: the old file of v1.x is not at risk
-      if source == target then return commands, "corrupt and not backed up" end
-      return commands
+      if source == target then return commands, "corrupt and not backed up", true end
+      return commands, nil, true
     end
     notify.error(
       ("Favorites file '%s' is corrupt; original kept at '%s'"):format(source, backup_path)
     )
+    return commands, nil, true
   end
 
   return commands
@@ -310,7 +312,19 @@ function M.export(path)
   -- Vim-command-line semantics (backtick spans run through &shell, leading
   -- `%`/`#`/<cfile> are cmdline specials) do not belong on user text (SEC-34).
   local target = expand_path(path and path ~= "" and path or default_export_path())
-  local favs = M.load()
+  -- Read now instead of M.load(), which answers an unreadable or broken file with an empty list:
+  -- written over an earlier export, that would destroy the copy the export exists for.
+  local source = expand_path(get_favorites_path())
+  local favs, _, corrupt = read_favorites(source)
+  if not favs or (corrupt and #favs == 0) then
+    notify.error(
+      ("Nothing exported: favorites file '%s' %s"):format(
+        source,
+        favs and "holds no readable favorites" or "cannot be read"
+      )
+    )
+    return false
+  end
   local encoded = vim.fn.json_encode(favs)
 
   local ok, err = write_to_file(target, encoded)
