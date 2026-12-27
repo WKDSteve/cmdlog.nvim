@@ -89,7 +89,9 @@ local function stream_shell(bufnr, cmdline)
       if not data then return end
       local lines = {}
       for i, piece in ipairs(data) do
-        piece = piece:gsub("\r$", "")
+        -- a NUL arrives as a line break inside a line (`:help channel-lines`, UTF-16
+        -- output of a Windows tool), which a buffer line cannot hold
+        piece = piece:gsub("\n", ""):gsub("\r$", "")
         if i == 1 then piece = carry .. piece end
         if i < #data then
           lines[#lines + 1] = prefix .. piece
