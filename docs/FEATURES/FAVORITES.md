@@ -61,6 +61,10 @@ each other (import accepts anything export produced, or any hand-written
 JSON array of command strings) — useful as a manual backup before a
 risky edit, or to carry favorites from a laptop to a workstation.
 
+Import refuses a file that is not a list (a JSON object, for example). Export
+writes nothing when the favorites file cannot be read or holds no readable
+favorites, so an earlier export is not overwritten with an empty list.
+
 - **Module:** `cmdlog/core/favorites.lua` (`M.export`, `M.import`)
 - **Usercmds:** `:Cmdlog export [path]`, `:Cmdlog import path`
 

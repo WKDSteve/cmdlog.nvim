@@ -32,6 +32,9 @@ With it off, the preview shows the command line and why it was not run:
 - `:lua <expr>` — runs the expression and shows the result (in-process under
   Telescope, in a headless Neovim under fzf-lua)
 
+A `:!` or `:term` preview gets no input and is stopped after 10 seconds, or
+when the picker closes.
+
 The default is off because previewing is a browse action — you move the
 cursor down a list — and the entries are not necessarily your own: shell
 history and `extra_files` are folded in. Even with it on, an entry matching
@@ -61,9 +64,9 @@ non-empty, since a single-origin list has nothing to divide.
 Only meaningful while the prompt is empty: dividers have an empty
 `ordinal`, so the fuzzy sorter drops them out of view as soon as you start
 typing — filtering has already broken the contiguous blocks by then
-anyway. On a divider row `<CR>` closes the picker without inserting anything,
-and `<Tab>`/`<C-t>`/`<C-x>` do nothing (it carries `value = false`, which the
-mappings in `ui/mappings.lua` guard on).
+anyway. On a divider row `<CR>`, `<Tab>`, `<C-t>` and `<C-x>` do nothing and
+the picker stays open (it carries `value = false`, which the mappings in
+`ui/mappings.lua` guard on).
 
 - **Module:** `cmdlog/ui/picker_utils.lua` (`M.section_dividers`, the
   `opts.sections` handling in `M.open_picker`)

@@ -52,7 +52,7 @@ block match, deleting is refused; when there are both kinds, the message says ho
 many lines stayed. To remove a block, edit the history file yourself.
 
 `opts.shell_history_path` overrides auto-detection with a custom path, if a
-file exists there. It also
+file exists there (`:checkhealth cmdlog` warns when none does). It also
 stands in for auto-detection when that finds nothing — common on Windows,
 where `$SHELL` is unset and none of the probed defaults may exist. Without a
 known `$SHELL` the configured file's format follows its name (`.zsh_history`,
