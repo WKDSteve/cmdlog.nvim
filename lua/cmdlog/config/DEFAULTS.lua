@@ -103,6 +103,7 @@ local DEFAULTS = {
   -- command string.
   --
   -- `:edit <file>` previews the file either way: reading is not running.
+  -- A file on another computer (`\\server\share`) is the exception: looking at it connects there.
   preview_execute = false,
 
   -- Highlight commands that are prone to causing damage or data loss.

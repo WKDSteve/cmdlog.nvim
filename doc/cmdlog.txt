@@ -285,6 +285,8 @@ Previews depend on the command, and on `preview_execute`:
 :edit {file}
     Shows a preview of the file if it is readable. Always available --
     reading is not running.
+    Not for a file on another computer (\\server\share): looking at it
+    connects there.
 
 Everything below needs `preview_execute = true`, which is off by default.
 With it off, the preview shows the command line and a note saying why it

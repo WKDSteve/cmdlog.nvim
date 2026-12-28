@@ -289,6 +289,9 @@ Two things still refuse to run even then:
   and on the fzf side into a single-quoted shell word as well. `:help x | !cmd`
   was a working injection through exactly that path.
 
+A file on another computer (`\\server\share`) is not previewed: on Windows a
+look at it connects there and signs your account in.
+
 Reading a file for `:edit` is unaffected by any of this: reading is not
 running.
 

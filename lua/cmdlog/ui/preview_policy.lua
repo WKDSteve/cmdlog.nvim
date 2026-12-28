@@ -146,7 +146,21 @@ function M.plan(cmd)
 
   -- Reading the file a `:edit` would open is the one preview that runs
   -- nothing, so it needs no gate.
-  if kind == "file" then return { kind = kind, arg = arg, executes = false, allowed = true } end
+  -- It runs on every cursor move, so not for a file of another computer: on Windows a look at it connects
+  -- there and signs the account in. A lib.nvim without the guard: nothing with two leading separators.
+  if kind == "file" then
+    local has_guard, foreign_host = pcall(require, "lib.nvim.fs.foreign_host")
+    local remote
+    if has_guard then
+      remote = foreign_host(arg) ~= nil
+    else
+      remote = arg:find("^[/\\][/\\]") ~= nil
+    end
+    if remote then
+      return { kind = kind, arg = arg, executes = false, allowed = false, reason = "remote" }
+    end
+    return { kind = kind, arg = arg, executes = false, allowed = true }
+  end
 
   -- `:terminal` with no command opens an interactive shell; there is nothing
   -- to preview, and nothing to run either.
@@ -201,6 +215,8 @@ function M.explain(cmd, plan)
   elseif plan.reason == "unsafe-argument" then
     lines[#lines + 1] = "Not previewed: the argument contains characters that would"
     lines[#lines + 1] = "end the command and start another one."
+  elseif plan.reason == "remote" then
+    lines[#lines + 1] = "Not previewed: the file is on another computer."
   elseif plan.reason == "interactive" then
     lines[#lines + 1] = "Opens an interactive terminal buffer."
     lines[#lines + 1] = "No static preview available."
