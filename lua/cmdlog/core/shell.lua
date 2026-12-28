@@ -18,6 +18,8 @@
 ---    both pickers and :checkhealth, and each caller decides whether and how
 ---    to surface a failure to the user (see cmdlog.health, which already has
 ---    its own vim.health.warn() for exactly this case).
+local write_atomic = require("lib.nvim.fs.write.atomic")
+
 local M = {}
 
 --- Map of supported shells to a canonical ID. Values are not final paths but keys
@@ -318,6 +320,31 @@ local PLAIN = {
   end,
 }
 
+--- zsh writes the bytes 0x83-0xA2 (and NUL) to its history as the byte 0x83 followed by the byte xor 32; most
+--- characters outside ASCII have such a byte. Only a string which is wholly in that form is decoded: a file that
+--- something else wrote holds these bytes as they are.
+---@param cmd string
+---@return string
+local function zsh_unmetafy(cmd)
+  local out, i = {}, 1
+  while i <= #cmd do
+    local byte = cmd:byte(i)
+    if byte == 0x83 then
+      local follow = cmd:byte(i + 1)
+      local plain = follow and bit.bxor(follow, 32)
+      if not plain or plain < 0x83 or plain > 0xA2 then return cmd end
+      out[#out + 1] = string.char(plain)
+      i = i + 2
+    elseif byte > 0x83 and byte <= 0xA2 then
+      return cmd
+    else
+      out[#out + 1] = string.char(byte)
+      i = i + 1
+    end
+  end
+  return table.concat(out)
+end
+
 --- zsh with EXTENDED_HISTORY: `: 1609459200:0;command`
 local ZSH_EXTENDED = "^: *%d+:%d+;%s*(.*)$"
 
@@ -338,6 +365,7 @@ local ZSH_WITH_STAMPS = {
   end,
   continues = zsh_continues,
   joins = true,
+  decode = zsh_unmetafy,
 }
 
 --- zsh's default: the command alone, a `;` in it included.
@@ -347,6 +375,7 @@ local ZSH_PLAIN = {
   matches = PLAIN.matches,
   continues = zsh_continues,
   joins = true,
+  decode = zsh_unmetafy,
 }
 
 --- Parsing a history file and finding the raw line of a parsed command are two
@@ -434,8 +463,8 @@ local function entry_command(fmt, lines, i)
   while last < #lines and is_continuation(fmt, lines, last + 1) do
     last = last + 1
   end
-  if last == i then return cmd end
-  return cmd .. "\n" .. table.concat(lines, "\n", i + 1, last)
+  if last > i then cmd = cmd .. "\n" .. table.concat(lines, "\n", i + 1, last) end
+  return fmt.decode and fmt.decode(cmd) or cmd
 end
 
 --- Every command read from the detected shell's history file, parsed per that
@@ -664,7 +693,13 @@ function M.delete_entry(cmd, opts, on_done)
       return
     end
 
-    local ok_write, err_write = pcall(vim.fn.writefile, fresh.kept, path)
+    -- Byte for byte what `writefile` would put there (`readfile` hands a NUL over as a line break), but the
+    -- history is replaced in one step: a write that breaks off leaves the old file, not a short one.
+    local out = {}
+    for i, line in ipairs(fresh.kept) do
+      out[i] = line:gsub("\n", "\0") .. "\n"
+    end
+    local ok_write, err_write = write_atomic(path, table.concat(out))
     if not ok_write then
       on_done(false, tostring(err_write))
       return
