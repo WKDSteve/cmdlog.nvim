@@ -81,4 +81,18 @@ for _, name in ipairs(DEPS) do
   vim.opt.rtp:append(found[name])
 end
 
+-- telescope.nvim and plenary.nvim (the pinned commits too) call `vim.F.if_nil`, which Neovim 0.13 deprecates. Their
+-- calls get its successor; a call of cmdlog itself is still reported.
+if vim.nonnil then
+  local deprecated = vim.F.if_nil
+  vim.F.if_nil = function(...)
+    local caller = debug.getinfo(2, "S")
+    local source = caller and caller.source:gsub("\\", "/") or ""
+    if source:find("/telescope.nvim/", 1, true) or source:find("/plenary.nvim/", 1, true) then
+      return vim.nonnil(...)
+    end
+    return deprecated(...)
+  end
+end
+
 return { root = root, deps = found }
