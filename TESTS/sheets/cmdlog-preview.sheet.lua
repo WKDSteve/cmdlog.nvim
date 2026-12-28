@@ -14,6 +14,7 @@ end
 local steps = {
   {
     lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
+      vim.o.ruler = false -- its place moved by one cell in Neovim 0.13
     _G.boot()
     _G.put("sample.txt", "first line of the sample\n")
     _G.seed("e +10 sample.txt", "vsp sample.txt", "vs sample.txt", "sp sample.txt", "e sample.txt", "edit sample.txt",
