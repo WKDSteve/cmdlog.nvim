@@ -67,6 +67,49 @@ local function stream(bufnr, opts)
 end
 
 ---@internal
+---'shell' with its program named by its full path, nil where it can stay as it is. Windows looks
+---for a bare program name in the current folder before $PATH, so a cloned project that holds a
+---`cmd.exe` or `pwsh.exe` would have it started. Only Windows, only a bare name, and only with a
+---lib.nvim that can look it up. The answer is cached there, so a moving cursor costs no search.
+---@return string|nil shell
+---@return string|nil err
+local function pinned_shell()
+  local ok, executable = pcall(require, "lib.nvim.cross.executable")
+  if not ok or type(executable.program) ~= "function" then return nil end
+  -- the first word as Neovim splits 'shell': up to a blank outside of double quotes
+  local shell = vim.trim(vim.o.shell)
+  local word = shell:match('^"[^"]*"%S*') or shell:match("^%S+")
+  if not word then return nil end
+  local name = word:gsub('"', "")
+  -- `uv`: a command line is spawned without the $PATHEXT lookup an argv gets, so a `.bat` is no shell
+  local program = executable.program(name, { uv = true })
+  if program == name then return nil end
+  if not program then return nil, ("the program of 'shell' is not on $PATH: %s"):format(name) end
+  -- inside the quotes a backslash escapes the next one (`:help 'shell'`)
+  return ('"%s"%s'):format(program:gsub("\\", "\\\\"), shell:sub(#word + 1))
+end
+
+---@internal
+---`jobstart` for a command line, with `shell` as 'shell' for the start alone when one is given.
+---@param shell string|nil
+---@param cmdline string
+---@param opts table
+---@return integer
+local function start_line(shell, cmdline, opts)
+  if not shell then return vim.fn.jobstart(cmdline, opts) end
+  -- no OptionSet: the user's 'shell' does not change
+  local function set(value)
+    vim.cmd("noautocmd let &shell = " .. vim.fn.string(value))
+  end
+  local was = vim.o.shell
+  set(shell)
+  local ok, started = pcall(vim.fn.jobstart, cmdline, opts)
+  set(was)
+  if not ok then error(started, 0) end
+  return started
+end
+
+---@internal
 ---Run `cmdline` through the user's shell exactly as `:!` does and stream its
 ---output into the preview buffer.
 ---
@@ -114,12 +157,18 @@ local function stream_shell(bufnr, cmdline)
     end
   end
 
+  local shell, why = pinned_shell()
+  if why then
+    append(bufnr, "Error: " .. why)
+    return
+  end
+
   local running = true
 
   -- jobstart raises for a shell that does not exist (ERR-01: a spawn is a
   -- system boundary), and telescope does not pcall its previewer.
   -- No stdin: nobody can type into a preview, and `:!sort` would wait for ever.
-  local ok, started = pcall(vim.fn.jobstart, cmdline, {
+  local ok, started = pcall(start_line, shell, cmdline, {
     stdin = "null",
     on_stdout = sink(""),
     on_stderr = sink("Error: "),

@@ -143,6 +143,13 @@ silently:
   value rather than on a normalized copy, so a regression in either `vim.fs.*`
   or the module's own gsub would actually be caught.
 
+- **A shell of the current folder** (`planted_program_spec.lua`). Windows
+  looks for a bare program name in the current folder before `$PATH`, so a
+  `:!` preview could start the `cmd.exe` of a cloned project. The spec plants
+  one, simulates Windows where it does not run there, and pins which program
+  'shell' names at the start, that the option is the user's again afterwards,
+  and that a moving cursor does not search `$PATH` again. Nothing is started.
+
 Deliberately left untested, and why:
 
 - **`ui.history_picker`, `ui.history_unique_picker`, `ui.shell_picker`,
