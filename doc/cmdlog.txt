@@ -295,7 +295,9 @@ moving the cursor down a list -- and the entries are not necessarily your
 own: shell history and `extra_files` are folded in.
 
 A `:!` or `:term` preview gets no input and is stopped after 10 seconds, or
-when the picker closes.
+when the picker closes.  On Windows it differs from a real `:!` in one point:
+cmd.exe looks for a program on %PATH% only, not in the current folder, so
+`:!build` with a build.bat beside you needs `:!.\build` for a preview.
 
 :!{shell-command}
     Runs the shell command and shows its output.

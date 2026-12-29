@@ -61,18 +61,18 @@ return function(H)
     package.loaded["cmdlog.ui.telescope-previewer"] = nil
     local previewer = require("cmdlog.ui.telescope-previewer").command_previewer()
 
-    ---@type { shell: string, cmdline: any }[]
+    ---@type { shell: string, cmdline: any, opts: table }[]
     local starts = {}
     local fails
-    vim.fn.jobstart = function(cmdline)
-      starts[#starts + 1] = { shell = vim.o.shell, cmdline = cmdline }
+    vim.fn.jobstart = function(cmdline, opts)
+      starts[#starts + 1] = { shell = vim.o.shell, cmdline = cmdline, opts = opts }
       if fails then error(fails) end
       return 7
     end
 
     ---@param value string  'shell'
     ---@param entry_line? string
-    ---@return { shell: string, cmdline: any }|nil start
+    ---@return { shell: string, cmdline: any, opts: table }|nil start
     ---@return string text  the preview
     local function preview(value, entry_line)
       starts = {}
@@ -106,9 +106,20 @@ return function(H)
     local start = preview("cmd.exe")
     H.eq(start and start.shell, quoted(cmd), "the cmd.exe of $PATH, not the planted one")
     H.eq(start and start.cmdline, "git status", "the line is handed over whole")
+    -- cmd.exe itself would take the `git` of the current folder; the rest of the environment stays (no clear_env)
+    local guard = vim.inspect({ NoDefaultCurrentDirectoryInExePath = "1" })
+    local outer = vim.env.NoDefaultCurrentDirectoryInExePath
+    H.eq(
+      start and vim.inspect(start.opts.env),
+      guard,
+      "the programs of the line are not looked up there either"
+    )
+    H.ok(start and not start.opts.clear_env, "the variable is added, nothing else is taken away")
     local text
     start = preview("cmd.exe", "terminal git log")
     H.eq(start and start.shell, quoted(cmd), ":terminal as well")
+    H.eq(start and vim.inspect(start.opts.env), guard, ":terminal: its programs as well")
+    H.eq(vim.env.NoDefaultCurrentDirectoryInExePath, outer, "Neovim's own environment is as before")
     install("pwsh.bat")
     install("batch-only.bat")
     start = preview("pwsh")
@@ -180,11 +191,15 @@ return function(H)
     })
     start = preview("pwsh -NoLogo")
     H.eq(start and start.shell, "pwsh -NoLogo", "as before with an older lib.nvim")
+    H.eq(start and vim.inspect(start.opts.env), guard, "the variable needs no newer lib.nvim")
     if not real_windows then
       uv.os_uname, package.loaded[IS_WINDOWS], package.loaded[LIB] =
         saved.uname, saved.is_windows, nil
+      package.loaded["cmdlog.ui.telescope-previewer"] = nil
+      previewer = require("cmdlog.ui.telescope-previewer").command_previewer()
       start = preview("not-there -x")
       H.eq(start and start.shell, "not-there -x", "Linux and macOS: as before")
+      H.eq(start and start.opts.env, nil, "Linux and macOS: the environment as well")
     end
   end, debug.traceback)
 

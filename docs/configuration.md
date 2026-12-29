@@ -272,6 +272,11 @@ shell history is folded in too. With execution on, arrowing past
 past `:term <cmd>` spawns it. A `:!` or `:term` preview gets no input and is
 stopped after 10 seconds, or when the picker closes.
 
+On Windows such a preview differs from a real `:!` in one point: cmd.exe does
+not look for a program in the current folder, only on `%PATH%`, so a `git.exe`
+in a cloned project is not started. `:!build` with a `build.bat` beside you is
+therefore "not recognized" in the preview; `:!.\build` works in both.
+
 Turn it on if you want the output previews back:
 
 ```lua

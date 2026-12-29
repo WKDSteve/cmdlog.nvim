@@ -9,6 +9,7 @@ local previewers = require("telescope.previewers")
 local job = require("lib.nvim.system.job")
 local policy = require("cmdlog.ui.preview_policy")
 local autocmd = require("lib.nvim.bindings.autocmd")
+local is_windows = require("lib.nvim.cross.platform.is_windows")
 local vim = vim
 
 local M = {}
@@ -90,6 +91,16 @@ local function pinned_shell()
 end
 
 ---@internal
+---What the environment of a previewed command line gets on Windows: cmd.exe looks for `git` in the current
+---folder before $PATH, so a cloned project that holds a `git.exe` or `git.bat` would have it started by a mere
+---look at the entry. With this variable (any value) it does not. A real `:!` still does; that one was typed.
+---@return table<string, string>|nil env
+local function guarded_env()
+  if not is_windows() then return nil end
+  return { NoDefaultCurrentDirectoryInExePath = "1" }
+end
+
+---@internal
 ---`jobstart` for a command line, with `shell` as 'shell' for the start alone when one is given.
 ---@param shell string|nil
 ---@param cmdline string
@@ -110,8 +121,8 @@ local function start_line(shell, cmdline, opts)
 end
 
 ---@internal
----Run `cmdline` through the user's shell exactly as `:!` does and stream its
----output into the preview buffer.
+---Run `cmdline` through the user's shell as `:!` does (but see `guarded_env`)
+---and stream its output into the preview buffer.
 ---
 ---A String handed to `jobstart` is built from 'shell', 'shellcmdflag' and
 ---'shellxquote' by Neovim itself and spawned with the line left verbatim.
@@ -170,6 +181,8 @@ local function stream_shell(bufnr, cmdline)
   -- No stdin: nobody can type into a preview, and `:!sort` would wait for ever.
   local ok, started = pcall(start_line, shell, cmdline, {
     stdin = "null",
+    -- added to the inherited environment, which stays without `clear_env`
+    env = guarded_env(),
     on_stdout = sink(""),
     on_stderr = sink("Error: "),
     on_exit = function()

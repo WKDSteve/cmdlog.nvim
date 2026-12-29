@@ -148,7 +148,9 @@ silently:
   `:!` preview could start the `cmd.exe` of a cloned project. The spec plants
   one, simulates Windows where it does not run there, and pins which program
   'shell' names at the start, that the option is the user's again afterwards,
-  and that a moving cursor does not search `$PATH` again. Nothing is started.
+  that `NoDefaultCurrentDirectoryInExePath` keeps cmd.exe from the `git.exe`
+  beside it (Windows only, for that one job), and that a moving cursor does
+  not search `$PATH` again. Nothing is started.
 
 Deliberately left untested, and why:
 

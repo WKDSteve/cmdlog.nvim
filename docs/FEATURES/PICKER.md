@@ -34,6 +34,8 @@ With it off, the preview shows the command line and why it was not run:
 
 Under Telescope a `:!` or `:term` preview gets no input and is stopped after 10
 seconds, or when the picker closes. Under fzf-lua these two are not previewed.
+On Windows cmd.exe does not look for a program in the current folder during a
+preview, unlike in a real `:!`; see [../configuration.md](../configuration.md).
 
 The default is off because previewing is a browse action — you move the
 cursor down a list — and the entries are not necessarily your own: shell
